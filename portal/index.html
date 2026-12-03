@@ -20,32 +20,7 @@
     --contact-fg: #E8E5DE;
     --contact-muted: #A8A49C;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #1A1A1A;
-      --fg: #E8E5DE;
-      --card-bg: #242424;
-      --card-border: #3A3A3A;
-      --muted: #BBBBBB;
-      --subtle: #AAAAAA;
-      --faint: #888888;
-      --dim: #777777;
-      --placeholder-bg: #2A2A2A;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #1A1A1A;
-    --fg: #E8E5DE;
-    --card-bg: #242424;
-    --card-border: #3A3A3A;
-    --muted: #BBBBBB;
-    --subtle: #AAAAAA;
-    --faint: #888888;
-    --dim: #777777;
-    --placeholder-bg: #2A2A2A;
-    color-scheme: dark;
-  }
+  /* Light theme only — no dark mode override */
 
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=Inter:wght@400;600&family=Roboto:wght@400;500&display=swap');
 
@@ -208,18 +183,7 @@
     your engagement. If you ever need help navigating, just reply to any email from us.
   </p>
 
-  <!-- VIDEO SECTION — Replace placeholder with embed code when videos are recorded -->
-  <div class="la-video-section">
-    <h2>&#9654; Start Here</h2>
-    <div class="la-video-placeholder">
-      <span class="la-icon">&#127916;</span>
-      A short walkthrough video will appear here soon.<br>
-      We'll show you how to get the most out of your portal.
-    </div>
-    <p class="la-video-note">Video coming soon — we'll let you know when it's live.</p>
-  </div>
-
-  <!-- QUICK LINKS — Linked to actual portal pages -->
+  <!-- QUICK LINKS — Linked to actual portal pages (first so returning clients see them immediately) -->
   <div class="la-links-section">
     <h2>Quick Links</h2>
     <div class="la-card-grid">
@@ -255,6 +219,17 @@
       </a>
 
     </div>
+  </div>
+
+  <!-- VIDEO SECTION — Replace placeholder with embed code when videos are recorded -->
+  <div class="la-video-section">
+    <h2>&#9654; New Here? Start With This Video</h2>
+    <div class="la-video-placeholder">
+      <span class="la-icon">&#127916;</span>
+      A short walkthrough video will appear here soon.<br>
+      We'll show you how to get the most out of your portal.
+    </div>
+    <p class="la-video-note">Video coming soon — we'll let you know when it's live.</p>
   </div>
 
   <!-- CONTACT STRIP -->
