@@ -1,0 +1,268 @@
+<!-- Lumina Advisory — Start Here Portal Page -->
+<!-- Embedded page for Moxie client portal -->
+<title>Start Here</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --fg: #2D2D2D;
+    --evergreen: #0F2E23;
+    --gold: #C8A028;
+    --sunburst: #E8C040;
+    --stone: #E8E5DE;
+    --card-bg: #FAFAF8;
+    --card-border: #E8E5DE;
+    --muted: #444;
+    --subtle: #666;
+    --faint: #777;
+    --dim: #999;
+    --placeholder-bg: #F5F3EE;
+    --contact-fg: #E8E5DE;
+    --contact-muted: #A8A49C;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1A1A1A;
+      --fg: #E8E5DE;
+      --card-bg: #242424;
+      --card-border: #3A3A3A;
+      --muted: #BBBBBB;
+      --subtle: #AAAAAA;
+      --faint: #888888;
+      --dim: #777777;
+      --placeholder-bg: #2A2A2A;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1A1A1A;
+    --fg: #E8E5DE;
+    --card-bg: #242424;
+    --card-border: #3A3A3A;
+    --muted: #BBBBBB;
+    --subtle: #AAAAAA;
+    --faint: #888888;
+    --dim: #777777;
+    --placeholder-bg: #2A2A2A;
+    color-scheme: dark;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=Inter:wght@400;600&family=Roboto:wght@400;500&display=swap');
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  .la-start-here {
+    font-family: 'Roboto', sans-serif;
+    color: var(--fg);
+    max-width: 800px;
+    margin: 0 auto;
+    padding-block: 40px;
+    line-height: 1.6;
+  }
+
+  .la-start-here h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 2rem;
+    color: var(--evergreen);
+    margin-bottom: 8px;
+  }
+
+  .la-start-here .la-tagline {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--gold);
+    margin-bottom: 24px;
+  }
+
+  .la-start-here .la-intro {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-bottom: 36px;
+  }
+
+  /* Video section */
+  .la-video-section {
+    margin-bottom: 40px;
+  }
+
+  .la-video-section h2 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 1.3rem;
+    color: var(--evergreen);
+    margin-bottom: 16px;
+  }
+
+  .la-video-placeholder {
+    background: var(--placeholder-bg);
+    border: 2px dashed var(--gold);
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--faint);
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+  }
+
+  .la-video-placeholder .la-icon {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .la-video-note {
+    font-size: 0.85rem;
+    color: var(--dim);
+    text-align: center;
+    margin-bottom: 0;
+  }
+
+  /* Quick links */
+  .la-links-section {
+    margin-bottom: 40px;
+  }
+
+  .la-links-section h2 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 1.3rem;
+    color: var(--evergreen);
+    margin-bottom: 16px;
+  }
+
+  .la-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  a.la-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 20px;
+    transition: border-color 0.2s;
+    text-decoration: none;
+    display: block;
+    color: inherit;
+  }
+
+  a.la-card:hover {
+    border-color: var(--gold);
+  }
+
+  .la-card-title {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--evergreen);
+    margin-bottom: 6px;
+  }
+
+  .la-card-desc {
+    font-size: 0.9rem;
+    color: var(--subtle);
+    margin: 0;
+  }
+
+  /* Contact strip */
+  .la-contact {
+    background: var(--evergreen);
+    border-radius: 10px;
+    padding: 24px;
+    text-align: center;
+    color: var(--contact-fg);
+  }
+
+  .la-contact p {
+    margin: 0 0 4px;
+    font-size: 0.95rem;
+  }
+
+  .la-contact a {
+    color: var(--sunburst);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .la-contact a:hover {
+    text-decoration: underline;
+  }
+</style>
+
+<div class="la-start-here">
+
+  <h1>Welcome to Your Client Portal</h1>
+  <p class="la-tagline">Clarity. Strategy. Smart Tech Decisions.</p>
+
+  <p class="la-intro">
+    This is your home base with Lumina Advisory. From here you can book calls,
+    submit requests, track out-of-office dates, and access everything related to
+    your engagement. If you ever need help navigating, just reply to any email from us.
+  </p>
+
+  <!-- VIDEO SECTION — Replace placeholder with embed code when videos are recorded -->
+  <div class="la-video-section">
+    <h2>&#9654; Start Here</h2>
+    <div class="la-video-placeholder">
+      <span class="la-icon">&#127916;</span>
+      A short walkthrough video will appear here soon.<br>
+      We'll show you how to get the most out of your portal.
+    </div>
+    <p class="la-video-note">Video coming soon — we'll let you know when it's live.</p>
+  </div>
+
+  <!-- QUICK LINKS — Linked to actual portal pages -->
+  <div class="la-links-section">
+    <h2>Quick Links</h2>
+    <div class="la-card-grid">
+
+      <a class="la-card" href="https://clients.theluminaadvisory.com/pages/book-a-call" target="_top">
+        <div class="la-card-title">&#128197; Book a Call</div>
+        <p class="la-card-desc">Schedule a discovery call, check-in, or strategy session with the team.</p>
+      </a>
+
+      <a class="la-card" href="https://clients.theluminaadvisory.com/pages/what-we-can-source" target="_top">
+        <div class="la-card-title">&#128230; What We Can Source</div>
+        <p class="la-card-desc">See the technology categories we help you evaluate and procure.</p>
+      </a>
+
+      <a class="la-card" href="https://clients.theluminaadvisory.com/pages/out-of-office-dates" target="_top">
+        <div class="la-card-title">&#127796; Out of Office Dates</div>
+        <p class="la-card-desc">View our upcoming availability and scheduled time off.</p>
+      </a>
+
+      <a class="la-card" href="https://clients.theluminaadvisory.com/pages/share-you-experience" target="_top">
+        <div class="la-card-title">&#11088; Share Your Experience</div>
+        <p class="la-card-desc">Leave a review or testimonial — it means the world to us.</p>
+      </a>
+
+      <a class="la-card" href="https://clients.theluminaadvisory.com/pages/our-partners" target="_top">
+        <div class="la-card-title">&#129309; Our Partners</div>
+        <p class="la-card-desc">Meet the trusted partners and vendors in our network.</p>
+      </a>
+
+      <a class="la-card" href="#" style="opacity: 0.7; pointer-events: none;">
+        <div class="la-card-title">&#128218; Our Knowledge Base</div>
+        <p class="la-card-desc">Guides, FAQs, and resources to help you get the most from your engagement. <em>Coming soon.</em></p>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- CONTACT STRIP -->
+  <div class="la-contact">
+    <p>Questions? We're here to help.</p>
+    <p><a href="mailto:support@theluminaadvisory.com">support@theluminaadvisory.com</a></p>
+    <p style="margin-top: 8px;"><a href="tel:+17655776646">(765) 577-6646</a> — call or text</p>
+    <p style="margin-top: 12px; font-size: 0.85rem; color: var(--contact-muted);">Monday – Friday, 9 AM – 5 PM EST &nbsp;|&nbsp; Response times may vary</p>
+  </div>
+
+</div>
