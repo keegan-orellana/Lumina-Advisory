@@ -40,12 +40,27 @@
     line-height: 1.6;
   }
 
+  .la-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .la-header-logo {
+    height: 48px;
+    width: auto;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
   .la-start-here h1 {
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 700;
     font-size: 2rem;
     color: var(--evergreen);
-    margin-bottom: 8px;
+    margin-bottom: 0;
   }
 
   .la-start-here .la-tagline {
@@ -174,8 +189,13 @@
 
 <div class="la-start-here">
 
-  <h1>Welcome to Your Client Portal</h1>
-  <p class="la-tagline">Clarity. Strategy. Smart Tech Decisions.</p>
+  <div class="la-header">
+    <div>
+      <h1>Welcome to Your Client Portal</h1>
+      <p class="la-tagline">Clarity. Strategy. Smart Tech Decisions.</p>
+    </div>
+    <img src="assets/lumina-horizontal-color.png" alt="Lumina Advisory" class="la-header-logo">
+  </div>
 
   <p class="la-intro">
     This is your home base with Lumina Advisory. From here you can book calls,
