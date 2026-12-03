@@ -708,7 +708,7 @@
   var PRIMARY_EMPTY = 'See your projects';
   var SECONDARY = 'Schedule a call';
   // Where the secondary button and the "pick a time" link go.
-  var SCHEDULE_PATH = '/meetings/schedulers';
+  var SCHEDULE_PATH = 'https://cal.com/keeganorellana/discovery-call';
   var PANEL_TITLE = 'Next up';
   var NO_CALL = 'No call booked';
   var PICK_TIME = 'pick a time';
@@ -906,13 +906,11 @@
           top.appendChild(portal.el('p', 'mp-g-text', total ? sentence(portal, waiting, tickets) : EMPTY_TEXT));
           var buttons = portal.el('div', 'mp-g-buttons');
           var primary = portal.button('mp-g-btn', function () {
-            var card = total && document.getElementById('mp-waiting');
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            else portal.go('/projects');
+            portal.go('/requests');
           });
           primary.textContent = total ? PRIMARY : PRIMARY_EMPTY;
           buttons.appendChild(primary);
-          var ghost = portal.button('mp-g-btn is-ghost', function () { portal.go(SCHEDULE_PATH); });
+          var ghost = portal.button('mp-g-btn is-ghost', function () { window.open(SCHEDULE_PATH, '_blank'); });
           ghost.textContent = SECONDARY;
           buttons.appendChild(ghost);
           top.appendChild(buttons);
@@ -938,7 +936,7 @@
           if (!meeting) {
             var small = portal.el('small');
             small.appendChild(document.createTextNode(NO_CALL + ' · '));
-            var pick = portal.button(null, function () { portal.go(SCHEDULE_PATH); });
+            var pick = portal.button(null, function () { window.open(SCHEDULE_PATH, '_blank'); });
             pick.textContent = PICK_TIME;
             small.appendChild(pick);
             next.appendChild(small);
@@ -1183,6 +1181,15 @@
   // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
   var NOT_FOR = null;
 
+  var STEPS = [
+    { eyebrow: 'First time here?', title: 'Welcome to your Lumina Advisory portal', text: 'This is your home base for everything we\'re working on together. Let\'s take a quick look around.' },
+    { eyebrow: 'Home', title: 'Your dashboard', text: 'The home screen shows what needs your attention right now — open items waiting on you, upcoming meetings, and project status at a glance.', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
+    { eyebrow: 'Projects', title: 'Track your projects', text: 'See every active project, its timeline, and deliverables. You\'ll always know where things stand without having to ask.', icon: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>' },
+    { eyebrow: 'Requests', title: 'Submit a request', text: 'Need something? Submit a request for general support, vendor and procurement decisions, or project feedback — and track it from start to finish.', icon: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>' },
+    { eyebrow: 'Files & Invoices', title: 'Your documents and billing', text: 'Access shared files, download deliverables, and view invoices and payment history — all in one place.', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' },
+    { eyebrow: 'Schedule', title: 'Schedule a call with Keegan', text: 'Book a discovery call or check-in whenever you need to talk something through. Your next meeting is always one click away.' }
+  ];
+
   var CSS = [
     '.mp-tour-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }',
     '.mp-tour { box-sizing: border-box; width: 100%; max-width: 720px; max-height: calc(100vh - 48px); overflow: auto; border-radius: 18px; background: var(--portal-surface, #fff); border: 1px solid var(--portal-border, #e5e5e5); box-shadow: 0 16px 40px rgba(0,0,0,.18), 0 4px 12px rgba(0,0,0,.08); color: var(--portal-text, #222); text-align: left; }',
@@ -1194,9 +1201,15 @@
     '.mp-tour-body { padding: 20px 28px 24px; display: flex; flex-direction: column; gap: 16px; }',
     '.mp-tour-body p { margin: 0; font-size: 16px; line-height: 1.6; }',
     '.mp-tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }',
-    '.mp-tour-btn { padding: 11px 22px; border: 0; border-radius: var(--brand-button-radius, 8px); background: var(--brand-primary, #66298E); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }',
+    '.mp-tour-btn { padding: 11px 22px; border: 0; border-radius: var(--brand-button-radius, 8px); background: var(--brand-primary, #C8A028); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }',
     '.mp-tour-btn:hover { filter: brightness(.92); }',
-    '.mp-tour-skip { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-primary, #66298E); cursor: pointer; }',
+    '.mp-tour-skip { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-primary, #C8A028); cursor: pointer; }',
+    '.mp-tour-dots { display: flex; align-items: center; gap: 8px; }',
+    '.mp-tour-dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; border: 0; padding: 0; cursor: pointer; transition: background .2s, transform .2s; }',
+    '.mp-tour-dot.is-active { background: var(--brand-primary, #C8A028); transform: scale(1.25); }',
+    '.mp-tour-icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: var(--brand-primary, #C8A028); margin-bottom: 4px; }',
+    '.mp-tour-icon svg { width: 24px; height: 24px; stroke: #fff; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }',
+    '.mp-tour-back { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--portal-text, #555); cursor: pointer; }',
     '@media (max-width: 599px) { .mp-tour-band, .mp-tour-body { padding-left: 18px; padding-right: 18px; } }'
   ].join('\n');
 
@@ -1248,6 +1261,7 @@
 
     function openTour() {
       if (document.querySelector('.mp-tour-backdrop')) return;
+      var currentStep = 0;
       var backdrop = portal.el('div', 'mp-tour-backdrop');
       var modal = portal.el('div', 'mp-tour');
       modal.setAttribute('role', 'dialog');
@@ -1255,41 +1269,78 @@
       modal.setAttribute('aria-label', TITLE);
 
       var band = portal.el('div', 'mp-tour-band');
-      band.appendChild(portal.el('p', 'mp-tour-eyebrow', EYEBROW));
-      band.appendChild(portal.el('h2', null, TITLE));
+      var eyebrowEl = portal.el('p', 'mp-tour-eyebrow');
+      var titleEl = portal.el('h2');
+      band.appendChild(eyebrowEl);
+      band.appendChild(titleEl);
       modal.appendChild(band);
 
-      if (VIDEO_URL) {
-        var wrap = portal.el('div', 'mp-tour-video');
-        var frame = document.createElement('iframe');
-        frame.src = VIDEO_URL;
-        frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
-        frame.setAttribute('allowfullscreen', '');
-        // Video hosts that limit embedding to certain domains check this page's origin.
-        frame.setAttribute('referrerpolicy', 'origin');
-        frame.setAttribute('title', TITLE);
-        wrap.appendChild(frame);
-        modal.appendChild(wrap);
-      }
-
       var body = portal.el('div', 'mp-tour-body');
-      body.appendChild(portal.el('p', null, TEXT));
+      var iconWrap = portal.el('div', 'mp-tour-icon');
+      iconWrap.style.display = 'none';
+      body.appendChild(iconWrap);
+      var textEl = portal.el('p');
+      body.appendChild(textEl);
+
+      // Dot indicators
+      var dots = portal.el('div', 'mp-tour-dots');
+      var dotEls = [];
+      for (var d = 0; d < STEPS.length; d++) {
+        (function (idx) {
+          var dot = portal.button('mp-tour-dot', function () { goTo(idx); });
+          dot.setAttribute('aria-label', 'Step ' + (idx + 1));
+          dotEls.push(dot);
+          dots.appendChild(dot);
+        })(d);
+      }
+      body.appendChild(dots);
+
       var actions = portal.el('div', 'mp-tour-actions');
-      var ok = portal.button('mp-tour-btn', function () { closeTour(backdrop); });
-      ok.textContent = BUTTON;
-      actions.appendChild(ok);
-      var skip = portal.button('mp-tour-skip', function () { closeTour(backdrop); });
-      skip.textContent = SKIP;
-      actions.appendChild(skip);
+      var nextBtn = portal.button('mp-tour-btn', function () {
+        if (currentStep < STEPS.length - 1) goTo(currentStep + 1);
+        else closeTour(backdrop);
+      });
+      var backBtn = portal.button('mp-tour-back', function () {
+        if (currentStep > 0) goTo(currentStep - 1);
+      });
+      var skipBtn = portal.button('mp-tour-skip', function () { closeTour(backdrop); });
+      skipBtn.textContent = SKIP;
+      actions.appendChild(nextBtn);
+      actions.appendChild(backBtn);
+      actions.appendChild(skipBtn);
       body.appendChild(actions);
       modal.appendChild(body);
 
+      function goTo(idx) {
+        currentStep = idx;
+        var step = STEPS[idx];
+        eyebrowEl.textContent = step.eyebrow;
+        titleEl.textContent = step.title;
+        textEl.textContent = step.text;
+        // Icon
+        if (step.icon) {
+          iconWrap.style.display = '';
+          iconWrap.innerHTML = '<svg viewBox="0 0 24 24">' + step.icon + '</svg>';
+        } else {
+          iconWrap.style.display = 'none';
+        }
+        // Dots
+        for (var i = 0; i < dotEls.length; i++) {
+          dotEls[i].className = 'mp-tour-dot' + (i === idx ? ' is-active' : '');
+        }
+        // Buttons
+        nextBtn.textContent = idx < STEPS.length - 1 ? 'Next' : BUTTON;
+        backBtn.style.display = idx > 0 ? '' : 'none';
+        backBtn.textContent = 'Back';
+      }
+
+      goTo(0);
       backdrop.appendChild(modal);
       backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeTour(backdrop); });
       document.body.appendChild(backdrop);
       pageOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = 'hidden';
-      ok.focus();
+      nextBtn.focus();
     }
 
     function onKey(e) {
@@ -1460,5 +1511,76 @@
       for (var i = 0; i < marked.length; i++) marked[i].removeAttribute(ATTR);
     };
   }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+/* ── Section 8 · Request form descriptions ─────────────────────────────────── */
+/* Injects helper text below the request type dropdown so clients know what each
+ * form is for. Watches for the request creation view and adds descriptions
+ * whenever the dropdown options are visible. */
+(function () {
+  var DESCRIPTIONS = {
+    'General & Support': 'Questions, issues, or anything that needs attention.',
+    'Vendor/Procurement': 'Requests related to vendor selection, purchases, or procurement decisions.',
+    'Project Feedback': 'Share feedback, approvals, or input on active project deliverables.'
+  };
+
+  var CSS = [
+    '.mp-form-desc { display: block; margin: 8px 0 0; padding: 10px 14px; border-radius: 8px; background: #f5f4f0; font-size: 13px; line-height: 1.5; color: #555; }',
+    '.mp-form-desc strong { color: #333; font-weight: 600; }'
+  ].join('\n');
+
+  MoxiePortal.ready(function (portal) {
+    portal.style(CSS);
+    var live = true;
+
+    function inject() {
+      if (!live) return;
+      // Only run on the requests pages
+      if (location.pathname.indexOf('/requests') === -1) return;
+      // Look for Vuetify select menus that contain our form type names
+      var items = document.querySelectorAll('.v-list-item__title, .v-select-list .v-list-item .v-list-item__content');
+      items.forEach(function (el) {
+        var text = el.textContent.trim();
+        if (DESCRIPTIONS[text] && !el.getAttribute('data-mp-desc')) {
+          el.setAttribute('data-mp-desc', '1');
+          var desc = document.createElement('small');
+          desc.className = 'mp-form-desc';
+          desc.textContent = DESCRIPTIONS[text];
+          el.parentNode.insertBefore(desc, el.nextSibling);
+        }
+      });
+      // Also inject a helper block near the form type selector on the page itself
+      var selects = document.querySelectorAll('.v-select__selection, .v-input .v-select__selections');
+      selects.forEach(function (sel) {
+        var text = sel.textContent.trim();
+        var parent = sel.closest('.v-input');
+        if (parent && DESCRIPTIONS[text] && !parent.getAttribute('data-mp-desc-hint')) {
+          parent.setAttribute('data-mp-desc-hint', text);
+          var hint = document.createElement('div');
+          hint.className = 'mp-form-desc';
+          hint.innerHTML = '<strong>' + text + ':</strong> ' + DESCRIPTIONS[text];
+          parent.parentNode.insertBefore(hint, parent.nextSibling);
+        } else if (parent && parent.getAttribute('data-mp-desc-hint') && parent.getAttribute('data-mp-desc-hint') !== text) {
+          // Selection changed — update hint
+          var oldHint = parent.nextElementSibling;
+          if (oldHint && oldHint.classList.contains('mp-form-desc')) {
+            if (DESCRIPTIONS[text]) {
+              oldHint.innerHTML = '<strong>' + text + ':</strong> ' + DESCRIPTIONS[text];
+              parent.setAttribute('data-mp-desc-hint', text);
+            } else {
+              oldHint.remove();
+              parent.removeAttribute('data-mp-desc-hint');
+            }
+          }
+        }
+      });
+    }
+
+    portal.onDom(inject);
+    portal.onRoute(inject);
+    inject();
+
+    return function () { live = false; };
+  });
 })();
 
