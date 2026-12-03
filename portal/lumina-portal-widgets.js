@@ -1,0 +1,1464 @@
+/* ============================================================================
+ * LUMINA ADVISORY — Moxie Client Portal Widget Configuration
+ * 
+ * Paste this ENTIRE block into:
+ *   Moxie → Settings → Client Portal → Advanced → JavaScript embed code
+ *
+ * Widgets included:
+ *   1. Core (MoxiePortal parent — required by all widgets)
+ *   2. Custom CSS (Lumina brand colours)
+ *   3. Greeting band ("Hi {name}, here's where things stand")
+ *   4. Waiting on you card
+ *   5. Need help? box (left nav)
+ *   6. Welcome tour (first-visit modal)
+ *   7. Nav rename (Meetings → Schedule a Call, Requests → Submit a Request)
+ *
+ * IMPORTANT: Do NOT turn on "Use as landing page" until Keegan previews.
+ *
+ * To add the walkthrough video later, find VIDEO_URL in section 6 and paste
+ * the Tella/Loom/YouTube embed URL between the quotes.
+ *
+ * To add the webhook for first-login tracking, find WEBHOOK_URL in section 6
+ * and paste the Make webhook URL.
+ * ============================================================================ */
+
+
+/* --------------------------------------------------------------------------
+ * 1. CORE — MoxiePortal parent script
+ * -------------------------------------------------------------------------- */
+/*!
+ * MoxiePortal - shared plumbing for Moxie client-portal snippets.
+ *
+ * Paste this first in Moxie under Settings > Client Portal > Advanced >
+ * JavaScript embed code, then paste the snippets you want below it.
+ * Snippets register with MoxiePortal.ready(function (portal) { ... }).
+ *
+ * Copyright (c) 2026 Cathy Sarisky, Spectral Web Services. MIT License.
+ */
+(function () {
+  if (window.MoxiePortal) return;
+
+  // ---------------------------------------------------------------------------
+  // Settings
+  // ---------------------------------------------------------------------------
+
+  // Run snippets only for clients whose custom fields match every entry here, e.g.
+  // { ClientType: 'TNC' }. Keys are the custom field's mapping key; values are compared
+  // ignoring case. null runs for every client. Each snippet can narrow this further
+  // with its own ONLY_FOR setting.
+  var CLIENT_FILTER = null;
+
+  // Task status labels that mean the client has to do something.
+  var WAITING_STATUSES = ['Client Approval', 'Awaiting Client'];
+
+  // Ticket (request) status labels that mean the client has to do something.
+  var TICKET_WAITING_STATUSES = ['Waiting on Client', 'Options Sent'];
+
+  // Home page cards, in display order. Each inner list is one row of cards shown side by
+  // side (they stack on narrow screens); a name on its own is a row by itself. Remove a
+  // name to drop that card. Pasted cards missing from this list are shown after it, one
+  // per row.
+  var HOME_CARDS = [
+    'greeting',
+    ['waiting', 'requests']
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Shared look and feel
+  // ---------------------------------------------------------------------------
+
+  // Lucide icon paths, the same stroke style as the portal's own icons.
+  var ICONS = {
+    tasks: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/>',
+    chevron: '<path d="m9 18 6-6-6-6"/>',
+    arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    listChecks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+    calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+    receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>'
+  };
+
+  var shared = document.createElement('style');
+  shared.id = 'mp-shared-style';
+  shared.textContent = [
+    '.mp-card { overflow: hidden; border: 1px solid var(--portal-border); border-radius: var(--portal-radius-md); background: var(--portal-surface); box-shadow: 0 1px 2px rgba(16, 17, 15, .04); }',
+    '.mp-card .mp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 13px; border-bottom: 1px solid var(--portal-border); }',
+    '.mp-card .mp-title { min-width: 0; display: flex; align-items: center; gap: 11px; }',
+    '.mp-card .mp-icon { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 11px; background: var(--v-blue_5-base); color: var(--v-primary-base); }',
+    '.mp-card h3 { overflow: hidden; margin: 0; color: var(--portal-text); font-size: 16px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }',
+    '.mp-card .mp-count { min-width: 24px; height: 24px; display: grid; place-items: center; padding: 0 7px; border-radius: 99px; background: var(--v-gray_20-base); color: var(--portal-muted); font-size: 12px; font-weight: 600; }',
+    '.mp-card .mp-open { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border: 0; border-radius: var(--brand-button-radius, 10px); background: transparent; color: var(--portal-muted); cursor: pointer; }',
+    '.mp-card .mp-open:hover { background: var(--v-gray_20-base); color: var(--portal-text); }',
+    '.mp-card .mp-list { display: grid; }',
+    '.mp-card .mp-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 0; }',
+    '.mp-card .mp-empty { margin: 0; padding: 16px; color: var(--portal-muted); font-size: 14px; }',
+    '.mp-card .mp-footer { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border: 0; border-top: 1px solid var(--portal-border); background: transparent; color: var(--v-primary-base); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }',
+    '.mp-card .mp-footer:hover { background: var(--v-gray_10-base); }',
+    '#mp-home { margin-bottom: 28px; }',
+    '#mp-home .mp-row { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 18px; }',
+    '#mp-home .mp-row:last-child { margin-bottom: 0; }',
+    // Cards in a row share its height and split the width; lists grow so footers sit at the bottom.
+    '#mp-home .mp-row > .mp-card { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; }',
+    '#mp-home .mp-list, #mp-home .mp-empty { flex: 1; align-content: start; }',
+    '@media (max-width: 599px) {',
+    '  #mp-home { margin-bottom: 20px; }',
+    '  #mp-home .mp-row { gap: 14px; margin-bottom: 14px; }',
+    '}',
+    '[data-mp-hidden] { display: none !important; }'
+  ].join('\n');
+  document.head.appendChild(shared);
+
+  // ---------------------------------------------------------------------------
+  // Helpers that need nothing from the app
+  // ---------------------------------------------------------------------------
+
+  function warn(what, err) { console.warn('[MoxiePortal] ' + what, err); }
+  function norm(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function svg(paths, size) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    node.setAttribute('width', size);
+    node.setAttribute('height', size);
+    node.setAttribute('viewBox', '0 0 24 24');
+    node.setAttribute('fill', 'none');
+    node.setAttribute('stroke', 'currentColor');
+    node.setAttribute('stroke-width', '1.75');
+    node.setAttribute('stroke-linecap', 'round');
+    node.setAttribute('stroke-linejoin', 'round');
+    node.setAttribute('aria-hidden', 'true');
+    node.setAttribute('class', 'portal-icon');
+    node.innerHTML = paths;
+    return node;
+  }
+
+  function button(className, onClick) {
+    var node = el('button', className);
+    node.type = 'button';
+    node.addEventListener('click', onClick);
+    return node;
+  }
+
+  // A clickable list row in the portal's own style, with an optional status dot.
+  function row(title, meta, dotColor, onClick) {
+    var node = button('portal-action-row', onClick);
+    var copy = el('span', 'action-row-copy');
+    copy.appendChild(el('strong', null, title));
+    if (meta) {
+      var small = el('small');
+      if (dotColor) {
+        var dot = el('span', 'mp-dot');
+        dot.style.background = dotColor;
+        small.appendChild(dot);
+      }
+      small.appendChild(document.createTextNode(meta));
+      copy.appendChild(small);
+    }
+    node.appendChild(copy);
+    node.appendChild(svg(ICONS.chevron, 18));
+    return node;
+  }
+
+  function empty(text) { return el('p', 'mp-empty', text); }
+
+  function timeAgo(time) {
+    var mins = Math.round((Date.now() - time) / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + ' min ago';
+    var hours = Math.round(mins / 60);
+    if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
+    var days = Math.round(hours / 24);
+    return days === 1 ? 'yesterday' : days + ' days ago';
+  }
+
+  // Seconds as h:mm, rounded to the nearest minute: 5400 -> "1:30".
+  function hours(seconds) {
+    var mins = Math.round((Number(seconds) || 0) / 60);
+    var m = mins % 60;
+    return Math.floor(mins / 60) + ':' + (m < 10 ? '0' : '') + m;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Registration. Works before the portal's app has been found.
+  // ---------------------------------------------------------------------------
+
+  var snippets = [];   // { fn, onlyFor, notFor } for every ready() call
+  var active = null;   // { cleanups: [], styles: [] } while a matching client is active
+  var portal = null;   // built in start()
+
+  // True when a client's custom values satisfy a filter such as { ClientType: 'TNC' }.
+  // A null filter matches everyone.
+  function matches(filter, values) {
+    if (!filter) return true;
+    return Object.keys(filter).every(function (key) {
+      return norm(values[key]) === norm(filter[key]);
+    });
+  }
+
+  // ready(fn), or ready(fn, { onlyFor: { ClientType: 'TNC' } }) to narrow the client filter,
+  // or ready(fn, { notFor: { ClientType: 'Retainer' } }) to skip clients whose fields match.
+  function ready(fn, options) {
+    if (typeof fn !== 'function') return;
+    var snippet = { fn: fn, onlyFor: (options && options.onlyFor) || null, notFor: (options && options.notFor) || null };
+    snippets.push(snippet);
+    if (active) runSnippet(snippet);
+  }
+
+  function runSnippet(snippet) {
+    var values = portal.clientValues();
+    if (!matches(snippet.onlyFor, values)) return;
+    if (snippet.notFor && matches(snippet.notFor, values)) return;
+    var activation = active;
+    try {
+      var cleanup = snippet.fn(portal);
+      if (typeof cleanup === 'function' && activation === active) activation.cleanups.push(cleanup);
+    } catch (err) {
+      warn('snippet failed', err);
+    }
+  }
+
+  window.MoxiePortal = { ready: ready };
+
+  // ---------------------------------------------------------------------------
+  // Find the portal's Vue app (Vue 2 exposes it on #app.__vue__).
+  // ---------------------------------------------------------------------------
+
+  (function whenReady(tries) {
+    var app = document.querySelector('#app');
+    var vm = app && app.__vue__;
+    if (vm && vm.$store && vm.$router && vm.$store.getters.getClientId) return start(vm.$store, vm.$router);
+    if (tries < 100) setTimeout(function () { whenReady(tries + 1); }, 100);
+  })(0);
+
+  function start(store, router) {
+    function go(path) { router.push(path).catch(function () {}); }
+    function clientId() { return store.getters.getClientId; }
+    function clientValues() {
+      var ctx = store.state.clientPortalContext;
+      var out = {};
+      ((ctx && ctx.client && ctx.client.customValues) || []).forEach(function (cv) { out[cv.mappingKey] = cv.value; });
+      return out;
+    }
+    function user() { return store.state.loggedInUser || {}; }
+    function features() { return store.getters.getFeatures || {}; }
+
+    function formatDue(value) {
+      if (!value) return null;
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+      var date = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(value);
+      if (isNaN(date)) return null;
+      return 'Due ' + date.toLocaleDateString(store.state.locale || undefined, { month: 'short', day: 'numeric' });
+    }
+
+    // An amount in the workspace currency, e.g. "$1,234.50".
+    function money(amount) {
+      var value = Number(amount) || 0;
+      try {
+        return new Intl.NumberFormat(store.state.locale || undefined, {
+          style: 'currency', currency: store.state.defaultCurrency || 'USD'
+        }).format(value);
+      } catch (err) {
+        return '$' + value.toFixed(2);
+      }
+    }
+
+    // A card shell: header with icon, title, count badge and optional arrow to openPath.
+    function card(opts) {
+      var node = el('section', 'mp-card');
+      var head = el('header', 'mp-head');
+      var title = el('div', 'mp-title');
+      var icon = el('span', 'mp-icon');
+      icon.appendChild(svg(opts.icon || ICONS.folder, 20));
+      title.appendChild(icon);
+      title.appendChild(el('h3', null, opts.title));
+      if (opts.count != null) title.appendChild(el('span', 'mp-count', String(opts.count)));
+      head.appendChild(title);
+      if (opts.openPath) {
+        var open = button('mp-open', function () { go(opts.openPath); });
+        open.setAttribute('aria-label', opts.title);
+        open.appendChild(svg(ICONS.arrow, 18));
+        head.appendChild(open);
+      }
+      node.appendChild(head);
+      return node;
+    }
+
+    // Full-width link at the bottom of a card, e.g. "View whole task board".
+    function footer(text, onClick) {
+      var node = button('mp-footer', onClick);
+      node.appendChild(el('span', null, text));
+      node.appendChild(svg(ICONS.arrow, 18));
+      return node;
+    }
+
+    function api(path) {
+      var g = store.getters;
+      return fetch(g.getPodUrl + 'api/v1/' + g.getAccountId + '/portal/' + g.getClientId + path, {
+        headers: { Authorization: 'Bearer ' + store.state.accessToken }
+      }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      });
+    }
+
+    // --- styles and hooks, all dropped on deactivation ------------------------
+    var routeHooks = [];
+    var domHooks = [];
+
+    // Registrations are only accepted while a matching client is active, so there is
+    // always an activation to clean them up. Late calls (after the client changed) are dropped.
+    function style(css) {
+      var node = document.createElement('style');
+      node.textContent = css;
+      if (!active) return node;
+      document.head.appendChild(node);
+      active.styles.push(node);
+      return node;
+    }
+    function onRoute(fn) { if (active) routeHooks.push(fn); }
+    function onDom(fn) { if (active) domHooks.push(fn); }
+    function runHooks(list, what, args) {
+      list.slice().forEach(function (fn) {
+        try { fn.apply(null, args || []); } catch (err) { warn(what + ' hook failed', err); }
+      });
+    }
+
+    // --- cached data, per client ---------------------------------------------
+    var cache = {};
+
+    function cached(key, make) {
+      if (!cache[key]) {
+        cache[key] = make().then(null, function (err) {
+          delete cache[key];
+          throw err;
+        });
+      }
+      return cache[key];
+    }
+
+    function statusOf(type, statusId) {
+      var list = type.statusList || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === statusId) return list[i];
+      return null;
+    }
+
+    var tasks = {
+      // Same rule the portal uses before it shows a project's task views.
+      visible: function (project) {
+        return !!project.active &&
+          (project.portalAccess === 'Full access' || project.portalAccess === 'Read only') &&
+          project.lifecycleStatus !== 'PAUSED' && project.lifecycleStatus !== 'CANCELED';
+      },
+      // Opens the task side panel; resolves when it closes. Falls back to the board.
+      open: function (item) {
+        return api('/deliverables/' + item.task.id).then(function (detail) {
+          return store.state.globalModalController.openModal(
+            { name: 'DeliverableDetail' },
+            { origDeliverable: detail, project: item.project, statusList: item.statusList, subtasks: [] },
+            true, false, 'right-panel'
+          );
+        }).then(function () { refreshHome(); }, function () {
+          go('/projects/' + item.project.id + '?v=tasks');
+        });
+      }
+    };
+
+    var tickets = {
+      // Same colour lookup the portal uses for ticket status dots. types is ticketSettings().
+      statusColor: function (ticket, types) {
+        var type = (types || []).filter(function (x) { return String(x.id) === String(ticket.type); })[0];
+        var match = type && (type.statusColors || []).filter(function (c) { return c && c.status === ticket.status; })[0];
+        return match && /^#[0-9a-f]{3,8}$/i.test(match.hexColor) ? match.hexColor : 'var(--v-accent-base)';
+      }
+    };
+
+    var data = {
+      refresh: function () { cache = {}; },
+      projects: function () {
+        return cached('projects', function () {
+          return features().projectsEnabled ? api('/projects') : Promise.resolve([]);
+        });
+      },
+      projectTypes: function () {
+        return cached('projectTypes', function () {
+          return features().projectsEnabled ? api('/projectTypes') : Promise.resolve([]);
+        });
+      },
+      // Every task the viewer may see, as { task, project, status, statusList }.
+      tasks: function () {
+        return cached('tasks', function () {
+          return Promise.all([data.projects(), data.projectTypes()]).then(function (res) {
+            var me = user();
+            var visible = {};
+            res[0].forEach(function (p) { if (tasks.visible(p)) visible[p.id] = p; });
+            return Promise.all(res[1].map(function (type) {
+              return api('/deliverables?projectTypeId=' + encodeURIComponent(type.id)).then(function (list) {
+                return list.filter(function (t) {
+                  var p = visible[t.projectId];
+                  if (!p || t.archived || t.isDeleted) return false;
+                  if (p.portalAccessAssignedOnly && (t.assignedToList || []).indexOf(me.id) === -1) return false;
+                  return true;
+                }).map(function (t) {
+                  return { task: t, project: visible[t.projectId], status: statusOf(type, t.statusId), statusList: type.statusList };
+                });
+              });
+            }));
+          }).then(function (groups) { return [].concat.apply([], groups); });
+        });
+      },
+      waitingTasks: function () {
+        return data.tasks().then(function (items) {
+          var wanted = WAITING_STATUSES.map(norm);
+          var waiting = items.filter(function (item) {
+            return item.status && wanted.indexOf(norm(item.status.label)) !== -1;
+          });
+          waiting.sort(function (a, b) {
+            var da = a.task.dueDate || '9999', db = b.task.dueDate || '9999';
+            return da < db ? -1 : da > db ? 1 : a.task.name.localeCompare(b.task.name);
+          });
+          return waiting;
+        });
+      },
+      tickets: function () {
+        return cached('tickets', function () {
+          if (!features().ticketsEnabled) return Promise.resolve([]);
+          return api('/tickets?open=true').then(function (list) {
+            var open = list.filter(function (t) { return t.open !== false && !t.archived; });
+            open.sort(function (a, b) { return (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0); });
+            return open;
+          });
+        });
+      },
+      waitingTickets: function () {
+        return data.tickets().then(function (list) {
+          var wanted = TICKET_WAITING_STATUSES.map(norm);
+          return list.filter(function (t) { return wanted.indexOf(norm(t.status)) !== -1; });
+        });
+      },
+      ticketSettings: function () {
+        return cached('ticketSettings', function () {
+          return features().ticketsEnabled ? api('/tickets/settings') : Promise.resolve([]);
+        });
+      }
+    };
+
+    // --- home page cards -------------------------------------------------------
+    var mounts = [];   // { name, replaces, render, node, seq }
+
+    function onHomeRoute() { return router.currentRoute.path === '/welcome'; }
+
+    // Finds one of the portal's own Home cards by Vue component name. "Tickets" is the
+    // built-in Requests card; "Deliverables" without taskMode is the built-in "Projects"
+    // card (tasks awaiting approval).
+    function builtInCard(dashboard, componentName) {
+      var cards = dashboard.querySelectorAll(':scope > .portal-action-card');
+      for (var i = 0; i < cards.length; i++) {
+        for (var vm = cards[i].__vue__; vm && vm.$el === cards[i]; vm = vm.$parent) {
+          if (vm.$options.name === componentName && !vm.taskMode) return cards[i];
+        }
+      }
+      return null;
+    }
+
+    function setHidden(wanted) {
+      var current = document.querySelectorAll('[data-mp-hidden]');
+      for (var i = 0; i < current.length; i++) {
+        if (wanted.indexOf(current[i]) === -1) current[i].removeAttribute('data-mp-hidden');
+      }
+      wanted.forEach(function (node) {
+        if (!node.hasAttribute('data-mp-hidden')) node.setAttribute('data-mp-hidden', '');
+      });
+    }
+
+    function unplace(m) {
+      if (m.node) { m.node.remove(); m.node = null; }
+    }
+
+    function clearHome() {
+      mounts.forEach(function (m) { m.seq++; unplace(m); });
+      var block = document.getElementById('mp-home');
+      if (block) block.remove();
+      setHidden([]);
+    }
+
+    // Rows of rendered cards: HOME_CARDS first, then any pasted card it does not name, one per row.
+    function homeRows() {
+      var byName = {};
+      mounts.forEach(function (m) { if (m.node) byName[m.name] = m; });
+      var rows = [];
+      var seen = {};
+      (HOME_CARDS || []).forEach(function (entry) {
+        var names = Array.isArray(entry) ? entry : [entry];
+        var row = [];
+        names.forEach(function (name) {
+          var m = byName[name];
+          if (m && !seen[name]) { seen[name] = true; row.push(m); }
+        });
+        if (row.length) rows.push(row);
+      });
+      mounts.forEach(function (m) {
+        if (m.node && !seen[m.name]) { seen[m.name] = true; rows.push([m]); }
+      });
+      return rows;
+    }
+
+    // Puts rendered cards where they belong. Cheap and idempotent; runs after every DOM change.
+    function place() {
+      if (!onHomeRoute()) { clearHome(); return; }
+      var root = document.querySelector('.welcome-page');
+      if (!root) return;
+      var anchor = root.querySelector(':scope > .action-dashboard, :scope > .dashboard-loading, :scope > .dashboard-state, :scope > .upcoming-dashboard');
+      var dashboard = root.querySelector(':scope > .action-dashboard');
+
+      var rows = homeRows();
+      var block = document.getElementById('mp-home');
+      if (!rows.length) {
+        if (block) block.remove();
+      } else {
+        if (!block) { block = el('div'); block.id = 'mp-home'; }
+        var misplaced = anchor ? block.nextElementSibling !== anchor : block.parentElement !== root;
+        if (misplaced) root.insertBefore(block, anchor);
+        rows.forEach(function (row, i) {
+          var rowNode = block.children[i];
+          if (!rowNode) { rowNode = el('div', 'mp-row'); block.appendChild(rowNode); }
+          row.forEach(function (m, j) {
+            if (rowNode.children[j] !== m.node) rowNode.insertBefore(m.node, rowNode.children[j] || null);
+          });
+          while (rowNode.children.length > row.length) rowNode.lastElementChild.remove();
+        });
+        while (block.children.length > rows.length) block.lastElementChild.remove();
+      }
+
+      // Hide the built-in cards that our cards replace.
+      var hidden = [];
+      if (dashboard) {
+        mounts.forEach(function (m) {
+          var builtIn = m.node && m.replaces ? builtInCard(dashboard, m.replaces) : null;
+          if (builtIn) hidden.push(builtIn);
+        });
+      }
+      setHidden(hidden);
+    }
+
+    // Renders a card off-screen, then swaps it in, so cards never show half-filled.
+    function renderCard(m) {
+      var seq = ++m.seq;
+      Promise.resolve().then(function () { return m.render(); }).then(function (node) {
+        if (seq !== m.seq) return;
+        if (!node) { unplace(m); place(); return; }
+        node.id = 'mp-' + m.name;
+        node.classList.add('mp-card');
+        var old = m.node;
+        m.node = node;
+        if (old && old.parentNode) old.parentNode.replaceChild(node, old);
+        place();
+      }).then(null, function (err) {
+        // Catches render rejections and anything the swap above threw (e.g. a non-element).
+        if (seq !== m.seq) return;
+        warn('card mp-' + m.name + ' failed', err);
+        unplace(m);
+        place();
+      });
+    }
+
+    function renderHome() { if (active && onHomeRoute()) mounts.forEach(renderCard); }
+    function refreshHome() { cache = {}; renderHome(); }
+
+    var home = {
+      mount: function (spec) {
+        if (!active) return;
+        if (!spec || !spec.name) { warn('home.mount needs a name', spec); return; }
+        var m = {
+          name: String(spec.name),
+          replaces: spec.replaces || null,
+          render: spec.render,
+          node: null,
+          seq: 0
+        };
+        mounts.push(m);
+        if (onHomeRoute()) renderCard(m);
+      },
+      refresh: refreshHome
+    };
+
+    portal = {
+      store: store, router: router, go: go,
+      clientId: clientId, clientValues: clientValues, user: user, features: features,
+      api: api, style: style, onRoute: onRoute, onDom: onDom,
+      data: data, tasks: tasks, tickets: tickets, home: home,
+      el: el, svg: svg, button: button, card: card, row: row, empty: empty, footer: footer,
+      norm: norm, timeAgo: timeAgo, formatDue: formatDue, money: money, hours: hours, icons: ICONS
+    };
+
+    // --- lifecycle -----------------------------------------------------------
+    function passes() { return matches(CLIENT_FILTER, clientValues()); }
+
+    function activate() {
+      active = { cleanups: [], styles: [] };
+      snippets.slice().forEach(function (snippet) { runSnippet(snippet); });
+    }
+
+    function deactivate() {
+      if (!active) return;
+      var finished = active;
+      active = null;
+      finished.cleanups.forEach(function (fn) {
+        try { fn(); } catch (err) { warn('cleanup failed', err); }
+      });
+      finished.styles.forEach(function (node) { node.remove(); });
+      routeHooks = [];
+      domHooks = [];
+      clearHome();
+      mounts = [];
+      cache = {};
+    }
+
+    function sync() {
+      deactivate();
+      if (passes()) activate();
+    }
+
+    // --- one observer and one route hook for everyone ------------------------
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () {
+        pending = false;
+        place();
+        runHooks(domHooks, 'onDom');
+      });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+
+    router.afterEach(function (to, from) {
+      setTimeout(function () {
+        if (to.path === '/welcome') refreshHome(); else place();
+        runHooks(routeHooks, 'onRoute', [to, from]);
+      }, 0);
+    });
+
+    store.watch(function () { return clientId() + '|' + JSON.stringify(clientValues()); }, sync);
+    sync();
+  }
+})();
+
+
+
+/* --------------------------------------------------------------------------
+ * 2. CUSTOM CSS — Lumina brand colours
+ * -------------------------------------------------------------------------- */
+/* MoxiePortal snippet: custom CSS.
+ * Adds your own style rules to the portal, for every client or only for the clients you
+ * name. Paste below the MoxiePortal parent script. */
+(function () {
+  // One rule per line, each inside quotes and ending with a comma. Use double quotes
+  // inside a rule, e.g. url("https://example.com/bg.png").
+  // The portal takes most of its colours from CSS variables set on the app container, so
+  // a '#app { --name: value !important; }' line changes everything that uses that variable.
+  // See docs/css-variables.md for the list. The lines below recolour the left menu;
+  // replace them with your own.
+  var CSS = [
+    /* Lumina Advisory brand colours */
+    '#app { --v-sidebar-base: #0F2E23 !important; }',
+    '#app { --brand-primary: #C8A028 !important; }',
+    '#app { --brand-accent: #E8C040 !important; }',
+    '#left-nav .portal-nav-link.is-active::before { border-left-color: #C8A028 !important; }',
+    '#left-nav .portal-nav-link.is-active { color: #E8C040 !important; }',
+    /* Accent button colour */
+    '.v-btn.primary { background-color: #C8A028 !important; border-color: #C8A028 !important; }',
+    '.v-btn.primary:hover { background-color: #B08E20 !important; border-color: #B08E20 !important; }'
+  ];
+  // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
+  // null means every client the parent script allows.
+  var ONLY_FOR = null;
+  // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
+  var NOT_FOR = null;
+
+  MoxiePortal.ready(function (portal) {
+    portal.style(CSS.join('\n'));
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 3. GREETING BAND — 'Hi {name}, here's where things stand'
+ * -------------------------------------------------------------------------- */
+/* MoxiePortal snippet: "Where things stand" greeting band on Home.
+ * A full-width band at the top of Home, in the left menu's colour. Left: "Hi {first name},
+ * here's where things stand.", a sentence counting what is waiting on the client ("3 items
+ * need something from you: 2 to approve and 1 request reply."), two buttons and a status
+ * line. Right: a "Next up" panel with the next booked meeting (or the soonest-due waiting
+ * task when nothing is booked) and one progress bar per active project: retainer hours used
+ * this month for retainer projects, otherwise time until the due date, otherwise tasks done.
+ * Put 'greeting' first in the parent's HOME_CARDS so the band opens the page.
+ * Paste below the MoxiePortal parent script. */
+(function () {
+  var HEADLINE = 'Hi {name}, here\'s where things stand.';
+  var EMPTY_HEADLINE = 'Hi {name}, nothing needs you right now.';
+  var EMPTY_TEXT = 'Nothing is waiting on you. When something does, it shows up here first.';
+  var PRIMARY = 'See what\'s waiting';   // scrolls to the Waiting on you card
+  var PRIMARY_EMPTY = 'See your projects';
+  var SECONDARY = 'Schedule a call';
+  // Where the secondary button and the "pick a time" link go.
+  var SCHEDULE_PATH = '/meetings/schedulers';
+  var PANEL_TITLE = 'Next up';
+  var NO_CALL = 'No call booked';
+  var PICK_TIME = 'pick a time';
+  // How each waiting task status reads in the sentence: "2 to approve, 1 to send".
+  // Keys are status labels from the parent's WAITING_STATUSES (case is ignored).
+  var VERBS = { 'Client Approval': 'to approve', 'Awaiting Client': 'to review' };
+  var VERB_DEFAULT = 'to look at';
+  var TICKET_NOUN = ['request reply', 'request replies'];
+  // Client custom-field mapping key holding a monthly retainer cap in hours. Clients without
+  // a value get no hours bar.
+  var RETAINER_FIELD = 'RetainerHours';
+  // Project type names whose projects show the hours bar (when the client has a cap).
+  var RETAINER_TYPES = [];
+  // Hide the portal's own Home heading and welcome banner, so the band opens the page.
+  var HIDE_HEADING = true;
+  var HIDE_WELCOME = true;
+  // Colours. The defaults follow the portal's menu colour and accent.
+  var BAND_BACKGROUND = '#0F2E23';
+  var BAND_TEXT = '#ffffff';
+  var ACCENT = '#E8C040';
+  var ACCENT_TEXT = '#0F2E23';
+  // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
+  // null means every client the parent script allows.
+  var ONLY_FOR = null;
+  // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
+  var NOT_FOR = null;
+
+  var CSS = [
+    '#mp-greeting { --mp-g-bg: ' + BAND_BACKGROUND + '; --mp-g-text: ' + BAND_TEXT + '; --mp-g-accent: ' + ACCENT + '; --mp-g-accent-text: ' + ACCENT_TEXT + '; }',
+    // The parent lays every card out as a column; this one has its own layout, so the overrides are !important.
+    '#mp-home #mp-greeting { display: flex !important; flex-direction: column !important; gap: 22px; box-sizing: border-box; padding: 32px 36px; border: 0 !important; border-radius: 18px !important; background: var(--mp-g-bg) !important; color: var(--mp-g-text); box-shadow: none !important; text-align: left; }',
+    '#mp-greeting .mp-g-row { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between; gap: 28px; }',
+    '#mp-greeting .mp-g-left { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding-right: 8px; }',
+    '#mp-greeting .mp-g-top { display: flex; flex-direction: column; gap: 12px; }',
+    '#mp-greeting .mp-g-eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }',
+    '#mp-greeting h2 { margin: 10px 0 0; font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; color: var(--mp-g-text); max-width: 560px; }',
+    '#mp-greeting .mp-g-text { margin: 0; font-size: 16px; line-height: 1.65; opacity: .85; max-width: 520px; }',
+    '#mp-greeting .mp-g-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }',
+    '#mp-greeting .mp-g-btn { display: inline-flex; align-items: center; padding: 11px 22px; border: 1.5px solid var(--mp-g-accent); border-radius: var(--brand-button-radius, 8px); background: var(--mp-g-accent); color: var(--mp-g-accent-text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }',
+    '#mp-greeting .mp-g-btn:hover { filter: brightness(.95); }',
+    '#mp-greeting .mp-g-btn.is-ghost { background: transparent; color: var(--mp-g-text); }',
+    '#mp-greeting .mp-g-btn.is-ghost:hover { background: rgba(255,255,255,.1); filter: none; }',
+    '#mp-greeting .mp-g-status { padding-top: 16px; border-top: 1px solid rgba(255,255,255,.2); font-size: 14px; opacity: .7; }',
+    // The frosted panel.
+    '#mp-greeting .mp-g-panel { flex: 1 1 320px; max-width: 440px; min-width: 0; box-sizing: border-box; padding: 18px 22px 10px; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 6px; }',
+    '#mp-greeting .mp-g-next { display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.14); }',
+    '#mp-greeting .mp-g-next strong { font-size: 16px; font-weight: 700; }',
+    '#mp-greeting .mp-g-next span { font-size: 14px; opacity: .75; }',
+    '#mp-greeting .mp-g-next small { font-size: 13px; opacity: .75; margin-top: 2px; }',
+    '#mp-greeting .mp-g-next button { color: var(--mp-g-accent); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }',
+    '#mp-greeting .mp-g-bar { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 4px; }',
+    '#mp-greeting .mp-g-bar-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }',
+    '#mp-greeting .mp-g-bar-head span { opacity: .75; }',
+    '#mp-greeting .mp-g-bar-head b { font-weight: 600; white-space: nowrap; }',
+    '#mp-greeting .mp-g-track { height: 6px; border-radius: 9999px; background: rgba(255,255,255,.14); overflow: hidden; }',
+    '#mp-greeting .mp-g-fill { height: 100%; border-radius: 9999px; background: var(--mp-g-accent); }',
+    '#mp-greeting .mp-g-bar small { font-size: 13px; opacity: .65; }',
+    '@media (max-width: 599px) { #mp-home #mp-greeting { padding: 24px 20px; } #mp-greeting .mp-g-panel { max-width: none; } }'
+  ].join('\n');
+
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  // "4 items need something from you: 2 to approve, 1 to send and 1 request reply."
+  function sentence(portal, waiting, tickets) {
+    var byVerb = {};
+    var order = [];
+    waiting.forEach(function (item) {
+      var label = portal.norm(item.status.label);
+      var verb = VERB_DEFAULT;
+      Object.keys(VERBS).forEach(function (k) { if (portal.norm(k) === label) verb = VERBS[k]; });
+      if (!byVerb[verb]) { byVerb[verb] = 0; order.push(verb); }
+      byVerb[verb]++;
+    });
+    var parts = order.map(function (verb) { return byVerb[verb] + ' ' + verb; });
+    if (tickets.length) parts.push(plural(tickets.length, TICKET_NOUN[0], TICKET_NOUN[1]));
+    var total = waiting.length + tickets.length;
+    var list = parts.length > 1 ? parts.slice(0, -1).join(', ') + (parts.length > 2 ? ',' : '') + ' and ' + parts[parts.length - 1] : parts[0];
+    return plural(total, 'item needs', 'items need') + ' something from you: ' + list + '.';
+  }
+
+  // A date is its calendar day: "2026-10-31" and "2026-10-31T00:00:00.000Z" both mean Oct 31
+  // (the same prefix match as the parent's formatDue; parsing the latter as UTC would put it on
+  // Oct 30 west of Greenwich). No value is no date (new Date(null) would be 1970, which reads
+  // as long overdue).
+  function toDate(value) {
+    if (!value) return null;
+    var m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(value);
+    return isNaN(d) ? null : d;
+  }
+  function fmtDate(portal, value, style) {
+    var date = value instanceof Date ? value : toDate(value);
+    if (!date) return null;
+    var opts = style === 'time' ? { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
+      : style === 'day' ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric' };
+    return date.toLocaleString(portal.store.state.locale || undefined, opts);
+  }
+
+  // Next booked meeting. The endpoint shape is not documented, so this is defensive: any
+  // array whose items carry a start time works; anything else falls back to the next task.
+  function nextMeeting(portal) {
+    return portal.api('/meetings').then(function (list) {
+      if (!Array.isArray(list)) return null;
+      var now = Date.now();
+      var next = null;
+      list.forEach(function (m) {
+        var start = m.startTime || m.start || m.dateStart || m.scheduledStart;
+        var t = start ? new Date(start).getTime() : NaN;
+        if (isNaN(t) || t < now) return;
+        if (!next || t < next.t) next = { t: t, name: m.name || m.title || m.meetingTypeName || 'Meeting' };
+      });
+      return next;
+    }, function () { return null; });
+  }
+
+  // Hours logged this calendar month (billable or not), for the retainer bar.
+  function hoursThisMonth(entries) {
+    var start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+    var secs = 0;
+    (Array.isArray(entries) ? entries : []).forEach(function (e) {
+      var when = new Date(e.timerStart || e.date || 0);
+      if (when >= start) secs += Number(e.duration) || 0;
+    });
+    return Math.round(secs / 360) / 10;
+  }
+
+  function daysBetween(from, to) { return Math.round((to - from) / 86400000); }
+  function mondayOf(date) {
+    var monday = new Date(date);
+    monday.setDate(date.getDate() - (date.getDay() + 6) % 7);
+    return monday;
+  }
+
+  function isDone(item) { return !!(item.task.completed || (item.status && item.status.complete)); }
+
+  function bar(portal, panel, name, value, pct, caption) {
+    var block = portal.el('div', 'mp-g-bar');
+    var head = portal.el('div', 'mp-g-bar-head');
+    head.appendChild(portal.el('span', null, name));
+    head.appendChild(portal.el('b', null, value));
+    block.appendChild(head);
+    var track = portal.el('div', 'mp-g-track');
+    var fill = portal.el('div', 'mp-g-fill');
+    fill.style.width = Math.max(0, Math.min(100, Math.round(pct))) + '%';
+    track.appendChild(fill);
+    block.appendChild(track);
+    if (caption) block.appendChild(portal.el('small', null, caption));
+    panel.appendChild(block);
+  }
+
+  MoxiePortal.ready(function (portal) {
+    portal.style(CSS);
+    if (HIDE_HEADING) portal.style('.welcome-page > header.welcome-heading { display: none !important; } .welcome-page #mp-home { margin-top: 8px; }');
+    if (HIDE_WELCOME) {
+      portal.style('.welcome-page section.welcome-message[data-mp-greeting-hidden] { display: none !important; }');
+      portal.onDom(function () {
+        document.querySelectorAll('.welcome-page section.welcome-message').forEach(function (sec) {
+          if (!sec.hasAttribute('data-mp-greeting-hidden')) sec.setAttribute('data-mp-greeting-hidden', '');
+        });
+      });
+    }
+    portal.home.mount({
+      name: 'greeting',
+      render: function () {
+        var f = portal.features();
+        var cap = Number(portal.clientValues()[RETAINER_FIELD]);
+        return Promise.all([
+          f.projectsEnabled ? portal.data.waitingTasks() : [],
+          portal.data.waitingTickets(), // resolves [] when tickets are off
+          f.projectsEnabled ? portal.data.projects() : [],
+          f.projectsEnabled ? portal.data.tasks() : [],
+          f.projectsEnabled ? portal.data.projectTypes() : [],
+          (f.timeEnabled && cap > 0 && RETAINER_TYPES.length) ? portal.api('/timer').then(null, function () { return []; }) : [],
+          f.meetingsEnabled === false ? null : nextMeeting(portal)
+        ]).then(function (res) {
+          var waiting = res[0], tickets = res[1];
+          var projects = res[2].filter(portal.tasks.visible);
+          var allTasks = res[3];
+          var typeName = {};
+          res[4].forEach(function (t) { typeName[t.id] = t.name; });
+          var meeting = res[6];
+          var total = waiting.length + tickets.length;
+          var name = (portal.user().firstName || '').trim() || 'there';
+          var today = new Date(); today.setHours(0, 0, 0, 0);
+          var overdue = waiting.filter(function (i) { var d = toDate(i.task.dueDate); return d && d < today; }).length;
+
+          var band = portal.el('section');
+          var row = portal.el('div', 'mp-g-row');
+
+          // Left column
+          var left = portal.el('div', 'mp-g-left');
+          var top = portal.el('div', 'mp-g-top');
+          top.appendChild(portal.el('p', 'mp-g-eyebrow', 'Week of ' + fmtDate(portal, mondayOf(today))));
+          top.appendChild(portal.el('h2', null, (total ? HEADLINE : EMPTY_HEADLINE).replace('{name}', name)));
+          top.appendChild(portal.el('p', 'mp-g-text', total ? sentence(portal, waiting, tickets) : EMPTY_TEXT));
+          var buttons = portal.el('div', 'mp-g-buttons');
+          var primary = portal.button('mp-g-btn', function () {
+            var card = total && document.getElementById('mp-waiting');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else portal.go('/projects');
+          });
+          primary.textContent = total ? PRIMARY : PRIMARY_EMPTY;
+          buttons.appendChild(primary);
+          var ghost = portal.button('mp-g-btn is-ghost', function () { portal.go(SCHEDULE_PATH); });
+          ghost.textContent = SECONDARY;
+          buttons.appendChild(ghost);
+          top.appendChild(buttons);
+          left.appendChild(top);
+          var status = [plural(projects.length, 'project active', 'projects active'), overdue ? plural(overdue, 'item overdue', 'items overdue') : 'nothing overdue', 'updated just now'].join(' · ');
+          left.appendChild(portal.el('div', 'mp-g-status', status));
+          row.appendChild(left);
+
+          // Right: the frosted panel
+          var panel = portal.el('div', 'mp-g-panel');
+          panel.appendChild(portal.el('p', 'mp-g-eyebrow', PANEL_TITLE));
+          var next = portal.el('div', 'mp-g-next');
+          if (meeting) {
+            next.appendChild(portal.el('strong', null, meeting.name));
+            next.appendChild(portal.el('span', null, fmtDate(portal, new Date(meeting.t), 'time')));
+          } else if (waiting.length) {
+            var first = waiting[0];
+            next.appendChild(portal.el('strong', null, first.task.name));
+            next.appendChild(portal.el('span', null, [first.task.dueDate ? 'Due ' + fmtDate(portal, first.task.dueDate, 'day') : null, first.project.name].filter(Boolean).join(' · ')));
+          } else {
+            next.appendChild(portal.el('strong', null, 'Nothing waiting on you'));
+          }
+          if (!meeting) {
+            var small = portal.el('small');
+            small.appendChild(document.createTextNode(NO_CALL + ' · '));
+            var pick = portal.button(null, function () { portal.go(SCHEDULE_PATH); });
+            pick.textContent = PICK_TIME;
+            small.appendChild(pick);
+            next.appendChild(small);
+          }
+          panel.appendChild(next);
+
+          // The cap is per client and the time entries are the client's, so retainer projects
+          // share one hours bar.
+          var retainerTypes = RETAINER_TYPES.map(portal.norm);
+          var retainers = cap > 0 ? projects.filter(function (p) {
+            return retainerTypes.indexOf(portal.norm(typeName[p.projectTypeId] || '')) !== -1;
+          }) : [];
+          if (retainers.length) {
+            var used = hoursThisMonth(res[5]);
+            var reset = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+            var label = retainers.length === 1 ? retainers[0].name + ' · retainer' : 'Retainer';
+            bar(portal, panel, label, used + ' of ' + cap + ' h', used / cap * 100, 'Hours used this month · resets ' + fmtDate(portal, reset));
+          }
+          projects.forEach(function (p) {
+            if (retainers.indexOf(p) !== -1) return;
+            var mine = allTasks.filter(function (i) { return i.project.id === p.id; });
+            var done = mine.filter(isDone).length;
+            var tasksCaption = mine.length ? done + ' of ' + mine.length + ' tasks done' : null;
+            var due = toDate(p.dueDate);
+            if (due) {
+              var start = toDate(p.startDate) || toDate(p.created) || today;
+              var span = Math.max(1, daysBetween(start, due));
+              var elapsed = daysBetween(start, today);
+              var daysLeft = daysBetween(today, due);
+              var value = daysLeft < 0 ? plural(-daysLeft, 'day over', 'days over') : daysLeft === 0 ? 'due today' : plural(daysLeft, 'day left', 'days left');
+              var caption = [fmtDate(portal, start) + ' to ' + fmtDate(portal, due), tasksCaption].filter(Boolean).join(' · ');
+              bar(portal, panel, p.name, value, elapsed / span * 100, caption);
+            } else if (mine.length) {
+              bar(portal, panel, p.name, done + ' of ' + mine.length + ' done', done / mine.length * 100, null);
+            }
+          });
+          row.appendChild(panel);
+          band.appendChild(row);
+          return band;
+        });
+      }
+    });
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 4. WAITING ON YOU — tasks and tickets needing client action
+ * -------------------------------------------------------------------------- */
+/* MoxiePortal snippet: "Waiting on you" Home card.
+ * Lists tasks whose status is one of the parent's WAITING_STATUSES and open tickets whose
+ * status is one of its TICKET_WAITING_STATUSES, with a link to each project's task board.
+ * Paste below the MoxiePortal parent script. */
+(function () {
+  var TITLE = 'Waiting on you';
+  var EMPTY = 'Nothing is waiting on you right now.';
+  var BOARD_LINK = 'View whole task board';
+  var TICKET_PREFIX = 'Request #';
+  // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
+  // null means every client the parent script allows.
+  var ONLY_FOR = null;
+  // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
+  var NOT_FOR = null;
+
+  MoxiePortal.ready(function (portal) {
+    portal.home.mount({
+      name: 'waiting',
+      render: function () {
+        var features = portal.features();
+        if (!features.projectsEnabled && !features.ticketsEnabled) return false;
+        return Promise.all([
+          features.projectsEnabled ? portal.data.waitingTasks() : [],
+          features.projectsEnabled ? portal.data.projects() : [],
+          portal.data.waitingTickets(), // resolves [] when tickets are off
+          portal.data.ticketSettings() // resolves [] when tickets are off
+        ]).then(function (res) {
+          var waiting = res[0];
+          var boards = res[1].filter(portal.tasks.visible);
+          var tickets = res[2];
+          var types = res[3];
+          boards.sort(function (a, b) { return a.name.localeCompare(b.name); });
+
+          var total = waiting.length + tickets.length;
+          var card = portal.card({ title: TITLE, icon: portal.icons.tasks, count: total });
+          if (!total) {
+            card.appendChild(portal.empty(EMPTY));
+          } else {
+            var list = portal.el('div', 'mp-list');
+            // Tickets first (newest activity first), then tasks (soonest due first).
+            tickets.forEach(function (t) {
+              var meta = TICKET_PREFIX + t.ticketNumber + ' · ' + t.status;
+              list.appendChild(portal.row(t.subject, meta, portal.tickets.statusColor(t, types), function () { portal.go('/requests/' + t.id); }));
+            });
+            waiting.forEach(function (item) {
+              var meta = [item.status.label, item.project.name, portal.formatDue(item.task.dueDate)].filter(Boolean).join(' · ');
+              list.appendChild(portal.row(item.task.name, meta, item.status.hexColor, function () { portal.tasks.open(item); }));
+            });
+            card.appendChild(list);
+          }
+          // One board link per project; name the project only when there is more than one.
+          var several = boards.length > 1;
+          boards.forEach(function (p) {
+            var text = several ? BOARD_LINK + ' (' + p.name + ')' : BOARD_LINK;
+            card.appendChild(portal.footer(text, function () { portal.go('/projects/' + p.id + '?v=tasks'); }));
+          });
+          return card;
+        });
+      }
+    });
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 5. NEED HELP? — frosted box in left nav
+ * -------------------------------------------------------------------------- */
+/* MoxiePortal snippet: "Need help?" box in the left menu.
+ * Adds a small frosted block under the menu links: a title, a line about response times, a
+ * link to the help desk and, when the welcome-tour snippet is pasted too, a link that replays
+ * the tour. Hidden while the menu is collapsed to icons.
+ * Paste below the MoxiePortal parent script. */
+(function () {
+  var TITLE = 'Need help?';
+  var TEXT = 'We typically respond within one business day. Need something sooner? Open a request.';
+  var LINK = 'Open a request →';
+  var LINK_PATH = '/requests';
+  // Shown only when the welcome-tour snippet is pasted too (in any order); '' hides it.
+  var TOUR_LINK = 'Replay the welcome tour';
+  // Link colour. The default follows the menu's own text colour, so it works on light and
+  // dark menus; set e.g. '#F4B4A8' for a coloured link.
+  var LINK_COLOR = '#E8C040';
+  // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
+  // null means every client the parent script allows.
+  var ONLY_FOR = null;
+  // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
+  var NOT_FOR = null;
+
+  var CSS = [
+    '.mp-help { box-sizing: border-box; margin: 8px 12px 12px; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--portal-nav-text, inherit); display: flex; flex-direction: column; gap: 8px; text-align: left; }',
+    '.mp-help-title { font-size: 15px; font-weight: 700; }',
+    '.mp-help-text { font-size: 13px; line-height: 1.5; color: var(--portal-nav-muted, inherit); }',
+    '.mp-help-link { margin-top: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: ' + LINK_COLOR + '; text-align: left; cursor: pointer; }',
+    '.mp-help-link:hover { text-decoration: underline; }',
+    '.mp-help[data-collapsed] { display: none; }'
+  ].join('\n');
+
+  MoxiePortal.ready(function (portal) {
+    // The link goes to the help desk by default; with tickets off there is nothing to open.
+    if (LINK_PATH.indexOf('/requests') === 0 && !portal.features().ticketsEnabled) return;
+    portal.style(CSS);
+    var live = true;
+
+    function build() {
+      var box = portal.el('aside', 'mp-help');
+      box.appendChild(portal.el('div', 'mp-help-title', TITLE));
+      box.appendChild(portal.el('div', 'mp-help-text', TEXT));
+      var link = portal.button('mp-help-link', function () { portal.go(LINK_PATH); });
+      link.textContent = LINK;
+      box.appendChild(link);
+      return box;
+    }
+
+    // The tour link follows window.MoxiePortalTour, which welcome-tour sets up whether it is
+    // pasted above or below this snippet.
+    function syncTour(box) {
+      var tour = box.querySelector('.mp-help-tour');
+      var want = !!(TOUR_LINK && window.MoxiePortalTour);
+      if (want && !tour) {
+        tour = portal.button('mp-help-link mp-help-tour', function () { if (window.MoxiePortalTour) window.MoxiePortalTour.open(); });
+        tour.textContent = TOUR_LINK;
+        box.appendChild(tour);
+      } else if (!want && tour) {
+        tour.remove();
+      }
+    }
+
+    function remove() { var b = document.querySelector('.mp-help'); if (b) b.remove(); }
+
+    function sync() {
+      var group = document.querySelector('#left-nav .rail-navigation .navigation-group');
+      if (!live || !group) { remove(); return; }
+      var box = document.querySelector('.mp-help') || build();
+      if (group.nextElementSibling !== box) group.after(box);
+      syncTour(box);
+      // Follow the menu's collapsed (icon-only) mode. Attributes are only written when they
+      // change, because DOM changes wake the parent's hook.
+      var anyLink = group.querySelector('.portal-nav-link');
+      var collapsed = !!(anyLink && anyLink.classList.contains('is-collapsed'));
+      if (box.hasAttribute('data-collapsed') !== collapsed) {
+        if (collapsed) box.setAttribute('data-collapsed', ''); else box.removeAttribute('data-collapsed');
+      }
+    }
+
+    portal.onDom(sync);
+    portal.onRoute(sync);
+    sync();
+
+    return function () { live = false; remove(); };
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 6. WELCOME TOUR — first-visit onboarding modal
+ * -------------------------------------------------------------------------- */
+/* MoxiePortal snippet: first-login welcome tour + login webhook.
+ * On a client's FIRST visit it opens a welcome modal with an optional video (Tella, Loom,
+ * YouTube: any embed URL). "First visit" is judged by a client custom field that your
+ * automation sets after the first login, plus a localStorage marker so the modal does not
+ * repeat before the field is set.
+ * Optionally, once per browser session, it POSTs a small JSON event to a webhook (Make,
+ * Zapier, anything that accepts JSON): "first_login" on the first visit, "login" after that.
+ * The automation side is two steps: Webhook, then Moxie "Update client" setting the field
+ * named in ONBOARDED_FIELD to "Yes". The portal reads custom fields at sign-in, so the flag
+ * takes effect on the client's next visit.
+ * Other snippets can reopen the modal with window.MoxiePortalTour.open() (present while
+ * SHOW_TOUR is on), and can listen for the "mp:tour-done" window event, fired when the client
+ * closes it.
+ * Paste below the MoxiePortal parent script. */
+(function () {
+  // Webhook that receives the login events, e.g. 'https://hook.us1.make.com/xxxxxxxx'.
+  // Empty sends nothing.
+  var WEBHOOK_URL = '';
+  // Client custom-field mapping key your automation sets to "Yes" after the first login.
+  var ONBOARDED_FIELD = 'accessed_portal';
+  // Video embed URL, e.g. 'https://www.tella.tv/video/XXXXXXXX/embed'. Empty gives a
+  // text-only modal.
+  var VIDEO_URL = '';
+  // The video's height as a percentage of its width: '56.25%' for 16:9. Tella and Loom embed
+  // codes include it as the wrapper's padding-bottom.
+  var VIDEO_RATIO = '56.25%';
+  var EYEBROW = 'First time here?';
+  var TITLE = 'Welcome to your Lumina Advisory portal';
+  var TEXT = 'Here\'s a quick look at your portal: see what needs your attention, track project progress, submit requests, and schedule time with Keegan.';
+  var BUTTON = 'Got it, let\'s go';
+  var SKIP = 'Skip for now';
+  // false = webhook events only, never the modal.
+  var SHOW_TOUR = true;
+  // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
+  // null means every client the parent script allows.
+  var ONLY_FOR = null;
+  // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
+  var NOT_FOR = null;
+
+  var CSS = [
+    '.mp-tour-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }',
+    '.mp-tour { box-sizing: border-box; width: 100%; max-width: 720px; max-height: calc(100vh - 48px); overflow: auto; border-radius: 18px; background: var(--portal-surface, #fff); border: 1px solid var(--portal-border, #e5e5e5); box-shadow: 0 16px 40px rgba(0,0,0,.18), 0 4px 12px rgba(0,0,0,.08); color: var(--portal-text, #222); text-align: left; }',
+    '.mp-tour-band { padding: 22px 28px 18px; background: var(--v-sidebar-base, #263238); color: #fff; border-radius: 18px 18px 0 0; }',
+    '.mp-tour-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }',
+    '.mp-tour h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: #fff; }',
+    '.mp-tour-video { position: relative; padding-top: ' + VIDEO_RATIO + '; background: #111; }',
+    '.mp-tour-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }',
+    '.mp-tour-body { padding: 20px 28px 24px; display: flex; flex-direction: column; gap: 16px; }',
+    '.mp-tour-body p { margin: 0; font-size: 16px; line-height: 1.6; }',
+    '.mp-tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }',
+    '.mp-tour-btn { padding: 11px 22px; border: 0; border-radius: var(--brand-button-radius, 8px); background: var(--brand-primary, #66298E); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }',
+    '.mp-tour-btn:hover { filter: brightness(.92); }',
+    '.mp-tour-skip { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-primary, #66298E); cursor: pointer; }',
+    '@media (max-width: 599px) { .mp-tour-band, .mp-tour-body { padding-left: 18px; padding-right: 18px; } }'
+  ].join('\n');
+
+  function storageGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+  function storageSet(key, value) { try { window.localStorage.setItem(key, value); } catch (e) {} }
+  function sessionGet(key) { try { return window.sessionStorage.getItem(key); } catch (e) { return null; } }
+  function sessionSet(key, value) { try { window.sessionStorage.setItem(key, value); } catch (e) {} }
+
+  MoxiePortal.ready(function (portal) {
+    portal.style(CSS);
+    var clientId = portal.clientId();
+    var user = portal.user();
+    var sessionKey = 'mp-login-sent:' + clientId;
+
+    function send(event) {
+      if (!WEBHOOK_URL) return;
+      var body = {
+        event: event,
+        clientId: clientId,
+        contactId: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        when: new Date().toISOString(),
+        page: location.pathname
+      };
+      try {
+        fetch(WEBHOOK_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
+          .catch(function () {});
+      } catch (e) {}
+    }
+
+    // "Done" means the client has been through the welcome (modal closed, or no modal to show).
+    function markDone() {
+      storageSet('mp-tour-done:' + clientId, '1');
+      try { window.dispatchEvent(new CustomEvent('mp:tour-done', { detail: { clientId: clientId } })); } catch (e) {}
+    }
+
+    // The page's own overflow, put back when the modal goes.
+    var pageOverflow = '';
+    function removeTour(backdrop) {
+      backdrop.remove();
+      document.documentElement.style.overflow = pageOverflow;
+    }
+    function closeTour(backdrop) {
+      removeTour(backdrop);
+      markDone();
+    }
+
+    function openTour() {
+      if (document.querySelector('.mp-tour-backdrop')) return;
+      var backdrop = portal.el('div', 'mp-tour-backdrop');
+      var modal = portal.el('div', 'mp-tour');
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', TITLE);
+
+      var band = portal.el('div', 'mp-tour-band');
+      band.appendChild(portal.el('p', 'mp-tour-eyebrow', EYEBROW));
+      band.appendChild(portal.el('h2', null, TITLE));
+      modal.appendChild(band);
+
+      if (VIDEO_URL) {
+        var wrap = portal.el('div', 'mp-tour-video');
+        var frame = document.createElement('iframe');
+        frame.src = VIDEO_URL;
+        frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+        frame.setAttribute('allowfullscreen', '');
+        // Video hosts that limit embedding to certain domains check this page's origin.
+        frame.setAttribute('referrerpolicy', 'origin');
+        frame.setAttribute('title', TITLE);
+        wrap.appendChild(frame);
+        modal.appendChild(wrap);
+      }
+
+      var body = portal.el('div', 'mp-tour-body');
+      body.appendChild(portal.el('p', null, TEXT));
+      var actions = portal.el('div', 'mp-tour-actions');
+      var ok = portal.button('mp-tour-btn', function () { closeTour(backdrop); });
+      ok.textContent = BUTTON;
+      actions.appendChild(ok);
+      var skip = portal.button('mp-tour-skip', function () { closeTour(backdrop); });
+      skip.textContent = SKIP;
+      actions.appendChild(skip);
+      body.appendChild(actions);
+      modal.appendChild(body);
+
+      backdrop.appendChild(modal);
+      backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeTour(backdrop); });
+      document.body.appendChild(backdrop);
+      pageOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+      ok.focus();
+    }
+
+    function onKey(e) {
+      var b = document.querySelector('.mp-tour-backdrop');
+      if (b && e.key === 'Escape') closeTour(b);
+    }
+    document.addEventListener('keydown', onKey);
+
+    // Lets other snippets (such as nav-help-box) replay the tour.
+    if (SHOW_TOUR) window.MoxiePortalTour = { open: openTour };
+
+    // The portal can know the client id before the client record (and its custom fields) has
+    // loaded. Judged against an empty record, every visit would look like the first, so wait
+    // for the record (briefly) before deciding.
+    var waiting = null;
+    (function whenClientLoaded(tries) {
+      var ctx = portal.store.state.clientPortalContext;
+      if ((ctx && ctx.client) || tries >= 100) return decide();
+      waiting = setTimeout(function () { whenClientLoaded(tries + 1); }, 100);
+    })(0);
+
+    function decide() {
+      if (sessionGet(sessionKey)) return;
+      sessionSet(sessionKey, '1');
+      var onboarded = portal.norm(portal.clientValues()[ONBOARDED_FIELD]) === 'yes' || storageGet('mp-tour-seen:' + clientId) === '1';
+      if (!onboarded) {
+        send('first_login');
+        storageSet('mp-tour-seen:' + clientId, '1');
+        if (SHOW_TOUR) openTour(); else markDone();
+      } else {
+        send('login');
+      }
+    }
+
+    // A client switch takes the modal away without counting as the client having seen it.
+    return function () {
+      clearTimeout(waiting);
+      document.removeEventListener('keydown', onKey);
+      var b = document.querySelector('.mp-tour-backdrop');
+      if (b) removeTour(b);
+      if (window.MoxiePortalTour && window.MoxiePortalTour.open === openTour) delete window.MoxiePortalTour;
+    };
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 7. NAV RENAME — friendlier menu labels
+ * -------------------------------------------------------------------------- */
+/* MoxiePortal snippet: rename menu links.
+ * Gives Moxie's built-in left-menu links a different name and icon, and renames the
+ * matching page heading. Paste below the MoxiePortal parent script. */
+(function () {
+  // Built-in menu names and what to show instead. `label` is the new menu text, tooltip
+  // and page heading. `icon` is a name from the parent's icon set, such as 'calendar',
+  // or your own SVG markup such as '<circle cx="12" cy="12" r="9"/>'. Leave either out
+  // to keep the portal's own.
+  var RENAMES = {
+    Meetings: { label: 'Schedule a Call', icon: 'calendar' },
+    Requests: { label: 'Submit a Request', icon: 'ticket' }
+  };
+  // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
+  // null means every client the parent script allows.
+  var ONLY_FOR = null;
+  // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
+  var NOT_FOR = null;
+
+  MoxiePortal.ready(function (portal) {
+    var ATTR = 'data-mp-renamed';
+    var live = true;
+    var touched = [];   // what we changed, so cleanup can put it back
+
+    // Records the portal's own value the first time we change something, and the value we
+    // put there, so cleanup restores only what is still ours.
+    function remember(node, kind, value, set) {
+      for (var i = 0; i < touched.length; i++) {
+        if (touched[i].node === node && touched[i].kind === kind) { touched[i].set = set; return; }
+      }
+      touched.push({ node: node, kind: kind, value: value, set: set });
+    }
+
+    // Icons this snippet brings along, so it also works with an older parent script.
+    var LOCAL_ICONS = {
+      calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>'
+    };
+
+    // An icon name from the parent or the list above, or raw SVG markup. A name nobody
+    // knows leaves the portal's own icon in place.
+    function iconMarkup(icon) {
+      if (!icon) return null;
+      var markup = portal.icons[icon] || LOCAL_ICONS[icon] || String(icon);
+      return markup.indexOf('<') === -1 ? null : markup;
+    }
+
+    function setAttr(node, name, value) {
+      if (node.getAttribute(name) === value) return;
+      remember(node, 'attr:' + name, node.getAttribute(name), value);
+      node.setAttribute(name, value);
+    }
+
+    function setText(node, value) {
+      if (node.textContent === value) return;
+      remember(node, 'text', node.textContent, value);
+      node.textContent = value;
+    }
+
+    function applyLink(btn, name, spec) {
+      var label = spec.label || null;
+      var icon = iconMarkup(spec.icon);
+      if (btn.getAttribute(ATTR) !== name) btn.setAttribute(ATTR, name);
+      if (label) {
+        setAttr(btn, 'aria-label', label);
+        setAttr(btn, 'content', label);
+        var span = btn.querySelector('.nav-label');
+        if (span && span.textContent.trim() === name) setText(span, label);
+      }
+      if (icon) {
+        var svg = btn.querySelector('.nav-icon-shell svg');
+        if (svg && svg.getAttribute('data-mp-icon') !== name) {
+          remember(svg, 'svg', svg.innerHTML, null);
+          svg.innerHTML = icon;
+          svg.setAttribute('data-mp-icon', name);
+        }
+      }
+    }
+
+    function applyHeading(name, spec) {
+      if (!spec.label) return;
+      var spans = document.querySelectorAll('.tabs-component .module-title span');
+      for (var i = 0; i < spans.length; i++) {
+        if (spans[i].textContent.trim() === name) setText(spans[i], spec.label);
+      }
+    }
+
+    function apply() {
+      if (!live) return;
+      var btns = document.querySelectorAll('#left-nav .portal-nav-link');
+      Object.keys(RENAMES).forEach(function (name) {
+        var spec = RENAMES[name] || {};
+        for (var i = 0; i < btns.length; i++) {
+          var aria = (btns[i].getAttribute('aria-label') || '').trim();
+          var ours = btns[i].getAttribute(ATTR) === name && aria === spec.label;
+          if (aria === name || ours) applyLink(btns[i], name, spec);
+        }
+        applyHeading(name, spec);
+      });
+    }
+
+    apply();
+    portal.onDom(apply);
+    portal.onRoute(apply);
+
+    return function () {
+      live = false;
+      touched.reverse().forEach(function (t) {
+        if (!t.node.isConnected) return;
+        if (t.kind === 'svg') {
+          if (t.node.hasAttribute('data-mp-icon')) { t.node.innerHTML = t.value; t.node.removeAttribute('data-mp-icon'); }
+        } else if (t.kind === 'text') {
+          if (t.node.textContent === t.set) t.node.textContent = t.value;
+        } else {
+          var attr = t.kind.slice(5);
+          if (t.node.getAttribute(attr) !== t.set) return;
+          if (t.value == null) t.node.removeAttribute(attr); else t.node.setAttribute(attr, t.value);
+        }
+      });
+      var marked = document.querySelectorAll('[' + ATTR + ']');
+      for (var i = 0; i < marked.length; i++) marked[i].removeAttribute(ATTR);
+    };
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
