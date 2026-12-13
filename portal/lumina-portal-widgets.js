@@ -15,6 +15,7 @@
  *   8. Usage tracking (Umami page views, tagged by client)
  *   9. Quick links card on Home (Help Center, Book a Call, and more)
  *  10. Contact card on Home (email, call or text, hours, replay the tour)
+ *  11. Request guide on the Requests page (which request type to use)
  *
  * IMPORTANT: Do NOT turn on "Use as landing page" until Keegan previews.
  *
@@ -1806,5 +1807,90 @@
         return card;
       }
     });
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 11. REQUEST GUIDE — "Which request should I use?" on the Requests page
+ *
+ * Fills the empty space under the request list with a short guide to each
+ * request type, so clients pick the right one before opening a form.
+ * Edit TYPES to match the request types in Moxie (Settings > Requests).
+ * -------------------------------------------------------------------------- */
+(function () {
+  var TITLE = 'Which request should I use?';
+  var INTRO = 'Pick the type that fits best. Not sure? Choose General & Support and it will be routed to the right place.';
+  var TYPES = [
+    { name: 'General & Support Request', text: 'Questions, help with a supported platform (Google Workspace, monday.com, HubSpot, Zapier, Make), access changes, documentation, or anything that does not fit another type.' },
+    { name: 'Vendor / Procurement Request', text: 'Shopping for a new provider or better terms on an existing one: internet, phones, software, cybersecurity, payroll, payment processing, and more. Sourcing has no fee and never uses paid hours.' },
+    { name: 'Project Feedback', text: 'Feedback on a finished project or deliverable: what worked well and what could be better.' }
+  ];
+  var BUTTON = 'New request';
+  var HELP_TEXT = 'More detail in the Help Center';
+  var HELP_PATH = '/pages/help-center';
+  var NOTE = 'Urgent outage with internet, phones or a critical system? Contact that provider\'s support line first, then open a request.';
+  var ONLY_FOR = null;
+  var NOT_FOR = null;
+
+  var CSS = [
+    '.mp-rg { margin: 24px 16px 16px; padding: 20px; border: 1px solid #E8E5DE; border-radius: 14px; background: #fff; }',
+    '.mp-rg h3 { margin: 0 0 4px; font-size: 18px; }',
+    '.mp-rg > p { margin: 0 0 14px; font-size: 14px; opacity: .75; }',
+    '.mp-rg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }',
+    '.mp-rg-item { padding: 14px 16px; border-radius: 12px; background: #F6F4EF; border-left: 4px solid #17543A; }',
+    '.mp-rg-item strong { display: block; font-size: 15px; margin-bottom: 4px; color: #17543A; }',
+    '.mp-rg-item span { font-size: 13px; line-height: 1.5; }',
+    '.mp-rg-foot { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 14px; }',
+    '.mp-rg-btn { background: #17543A; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }',
+    '.mp-rg-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: #17543A; cursor: pointer; }',
+    '.mp-rg-link:hover { text-decoration: underline; }',
+    '.mp-rg-note { margin-top: 12px; font-size: 12px; opacity: .7; }'
+  ].join('\n');
+
+  MoxiePortal.ready(function (portal) {
+    if (!portal.features().ticketsEnabled) return;
+    portal.style(CSS);
+    var live = true;
+
+    function build() {
+      var box = portal.el('section', 'mp-rg');
+      box.appendChild(portal.el('h3', null, TITLE));
+      box.appendChild(portal.el('p', null, INTRO));
+      var grid = portal.el('div', 'mp-rg-grid');
+      TYPES.forEach(function (t) {
+        var item = portal.el('div', 'mp-rg-item');
+        item.appendChild(portal.el('strong', null, t.name));
+        item.appendChild(portal.el('span', null, t.text));
+        grid.appendChild(item);
+      });
+      box.appendChild(grid);
+      var foot = portal.el('div', 'mp-rg-foot');
+      var btn = portal.button('mp-rg-btn', function () {
+        var native = Array.prototype.find.call(document.querySelectorAll('.request-list-page button'), function (b) { return /new request/i.test(b.textContent); });
+        if (native) native.click(); else window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      btn.textContent = BUTTON;
+      var help = portal.button('mp-rg-link', function () { portal.go(HELP_PATH); });
+      help.textContent = HELP_TEXT + ' →';
+      foot.appendChild(btn);
+      foot.appendChild(help);
+      box.appendChild(foot);
+      box.appendChild(portal.el('p', 'mp-rg-note', NOTE));
+      return box;
+    }
+
+    function sync() {
+      var onList = portal.router.currentRoute && portal.router.currentRoute.path === '/requests';
+      var page = onList && document.querySelector('.request-list-page');
+      var box = document.querySelector('.mp-rg');
+      if (!live || !page) { if (box) box.remove(); return; }
+      if (!box || box.parentElement !== page) { if (box) box.remove(); page.appendChild(build()); }
+    }
+
+    portal.onRoute(sync);
+    portal.onDom(sync);
+    sync();
+    return function () { live = false; var b = document.querySelector('.mp-rg'); if (b) b.remove(); };
   }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
 })();
