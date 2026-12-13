@@ -909,7 +909,10 @@
           top.appendChild(portal.el('p', 'mp-g-text', total ? sentence(portal, waiting, tickets) : EMPTY_TEXT));
           var buttons = portal.el('div', 'mp-g-buttons');
           var primary = portal.button('mp-g-btn', function () {
-            portal.go('/requests');
+            // Something waiting: jump to the Waiting on you card. Nothing waiting: open Projects.
+            var card = total && document.getElementById('mp-waiting');
+            if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+            portal.go(portal.features().projectsEnabled ? '/projects' : '/requests');
           });
           primary.textContent = total ? PRIMARY : PRIMARY_EMPTY;
           buttons.appendChild(primary);
