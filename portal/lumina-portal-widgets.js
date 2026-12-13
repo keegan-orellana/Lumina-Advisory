@@ -14,6 +14,7 @@
  *   7. Nav rename (Meetings → Schedule a Call, Requests → Submit a Request)
  *   8. Usage tracking (Umami page views, tagged by client)
  *   9. Quick links card on Home (Help Center, Book a Call, and more)
+ *  10. Contact card on Home (email, call or text, hours, replay the tour)
  *
  * IMPORTANT: Do NOT turn on "Use as landing page" until Keegan previews.
  *
@@ -63,7 +64,7 @@
   var HOME_CARDS = [
     'greeting',
     'quicklinks',
-    ['waiting', 'requests']
+    ['waiting', 'contact']
   ];
 
   // ---------------------------------------------------------------------------
@@ -1066,7 +1067,7 @@
  * Paste below the MoxiePortal parent script. */
 (function () {
   var TITLE = 'Need help?';
-  var TEXT = 'Find step-by-step guides in the Help Center, or open a request and we will get back to you.';
+  var TEXT = 'Find step-by-step guides in the Help Center, or open a request for help.';
   var HELP_LINK = 'Browse the Help Center →';
   var HELP_PATH = '/pages/help-center';
   var LINK = 'Open a request →';
@@ -1730,6 +1731,78 @@
           grid.appendChild(item);
         });
         card.appendChild(grid);
+        return card;
+      }
+    });
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 10. CONTACT — Home card with email, phone, hours and a tour replay link
+ *
+ * Replaces the contact strip from the retired Start Here page. Sits beside
+ * "Waiting on you" (see HOME_CARDS in section 1).
+ * -------------------------------------------------------------------------- */
+(function () {
+  var TITLE = 'Contact Lumina';
+  var EMAIL = 'support@theluminaadvisory.com';
+  var PHONE_LABEL = '(765) 577-6646';
+  var PHONE_LINK = 'tel:+17655776646';
+  var HOURS = 'Monday to Friday, 9 AM to 5 PM Eastern. Response times may vary.';
+  var TOUR_LINK = 'Replay the portal tour';
+  var ICON = '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>';
+  var ROW_ICONS = {
+    email: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 5L2 7"/>',
+    phone: ICON,
+    hours: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  };
+  var ONLY_FOR = null;
+  var NOT_FOR = null;
+
+  var CSS = [
+    '.mp-ct { display: grid; gap: 4px; padding: 4px 16px 12px; }',
+    '.mp-ct-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid #E8E5DE; }',
+    '.mp-ct-row:last-child { border-bottom: 0; }',
+    '.mp-ct-icon { flex: none; width: 32px; height: 32px; border-radius: 9px; background: #E8E5DE; color: #17543A; display: grid; place-items: center; }',
+    '.mp-ct-row small { display: block; font-size: 12px; opacity: .7; }',
+    '.mp-ct-row a { color: #17543A; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }',
+    '.mp-ct-row a:hover { text-decoration: underline; }',
+    '.mp-ct-row span.mp-ct-val { font-size: 14px; }'
+  ].join('\n');
+
+  MoxiePortal.ready(function (portal) {
+    portal.style(CSS);
+    portal.home.mount({
+      name: 'contact',
+      render: function () {
+        var card = portal.card({ title: TITLE, icon: ICON });
+        var list = portal.el('div', 'mp-ct');
+        function row(kind, label, value, href) {
+          var r = portal.el('div', 'mp-ct-row');
+          var ic = portal.el('span', 'mp-ct-icon');
+          ic.appendChild(portal.svg(ROW_ICONS[kind], 16));
+          var body = portal.el('div');
+          body.appendChild(portal.el('small', null, label));
+          if (href) {
+            var a = portal.el('a', null, value);
+            a.href = href;
+            if (kind === 'email') a.target = '_blank';
+            body.appendChild(a);
+          } else {
+            body.appendChild(portal.el('span', 'mp-ct-val', value));
+          }
+          r.appendChild(ic);
+          r.appendChild(body);
+          list.appendChild(r);
+        }
+        row('email', 'Email', EMAIL, 'mailto:' + EMAIL);
+        row('phone', 'Call or text', PHONE_LABEL, PHONE_LINK);
+        row('hours', 'Hours', HOURS);
+        card.appendChild(list);
+        if (TOUR_LINK && window.MoxiePortalTour) {
+          card.appendChild(portal.footer(TOUR_LINK, function () { window.MoxiePortalTour.open(); }));
+        }
         return card;
       }
     });
