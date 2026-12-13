@@ -13,6 +13,7 @@
  *   6. Welcome tour (first-visit modal)
  *   7. Nav rename (Meetings → Schedule a Call, Requests → Submit a Request)
  *   8. Usage tracking (Umami page views, tagged by client)
+ *   9. Quick links card on Home (Help Center, Book a Call, and more)
  *
  * IMPORTANT: Do NOT turn on "Use as landing page" until Keegan previews.
  *
@@ -61,6 +62,7 @@
   // per row.
   var HOME_CARDS = [
     'greeting',
+    'quicklinks',
     ['waiting', 'requests']
   ];
 
@@ -1061,7 +1063,9 @@
  * Paste below the MoxiePortal parent script. */
 (function () {
   var TITLE = 'Need help?';
-  var TEXT = 'We typically respond within one business day. Need something sooner? Open a request.';
+  var TEXT = 'Find step-by-step guides in the Help Center, or open a request and we will get back to you.';
+  var HELP_LINK = 'Browse the Help Center →';
+  var HELP_PATH = '/pages/help-center';
   var LINK = 'Open a request →';
   var LINK_PATH = '/requests';
   // Shown only when the welcome-tour snippet is pasted too (in any order); '' hides it.
@@ -1094,6 +1098,11 @@
       var box = portal.el('aside', 'mp-help');
       box.appendChild(portal.el('div', 'mp-help-title', TITLE));
       box.appendChild(portal.el('div', 'mp-help-text', TEXT));
+      if (HELP_LINK) {
+        var help = portal.button('mp-help-link', function () { portal.go(HELP_PATH); });
+        help.textContent = HELP_LINK;
+        box.appendChild(help);
+      }
       var link = portal.button('mp-help-link', function () { portal.go(LINK_PATH); });
       link.textContent = LINK;
       box.appendChild(link);
@@ -1655,4 +1664,71 @@
 
     return function () { live = false; window.removeEventListener('message', onMessage); };
   });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 9. QUICK LINKS — Home card linking to the portal's own pages
+ *
+ * Shown on Home below the greeting band (see HOME_CARDS in section 1).
+ * Each link opens a portal page; edit LINKS to add, remove or reorder.
+ * Paths come from the portal menu (Settings > Client portal > Pages).
+ * -------------------------------------------------------------------------- */
+(function () {
+  var TITLE = 'Quick links';
+  var LINKS = [
+    { label: 'Help Center', text: 'Step-by-step guides and answers', path: '/pages/help-center',
+      icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+    { label: 'Book a Call', text: 'Schedule time with Lumina', path: '/pages/book-a-call',
+      icon: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>' },
+    { label: 'Submit a Request', text: 'Get help or start something new', path: '/requests',
+      icon: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>' },
+    { label: 'What We Can Source', text: 'The Tech Wheel categories', path: '/pages/what-we-can-source',
+      icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/>' },
+    { label: 'Our Partners', text: 'Trusted providers in the network', path: '/pages/our-partners',
+      icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
+    { label: 'Out of Office Dates', text: 'Planned time off', path: '/pages/out-of-office-dates',
+      icon: '<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="m14 14-4 4M10 14l4 4"/>' },
+    { label: 'Share Your Experience', text: 'Leave a review or testimonial', path: '/pages/share-you-experience',
+      icon: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>' }
+  ];
+  var LINK_ICON = '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>';
+  var ONLY_FOR = null;
+  var NOT_FOR = null;
+
+  var CSS = [
+    '.mp-ql { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; padding: 4px 16px 16px; }',
+    '.mp-ql-item { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border: 1px solid #E8E5DE; border-radius: 12px; background: #fff; cursor: pointer; font: inherit; color: inherit; transition: border-color .15s, box-shadow .15s; min-height: 56px; }',
+    '.mp-ql-item:hover, .mp-ql-item:focus-visible { border-color: #17543A; box-shadow: 0 6px 18px rgba(23,84,58,.10); outline: none; }',
+    '.mp-ql-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #E8E5DE; color: #17543A; display: grid; place-items: center; }',
+    '.mp-ql-item strong { display: block; font-size: 14px; }',
+    '.mp-ql-item small { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }',
+    '@media (max-width: 600px) { .mp-ql { grid-template-columns: 1fr; } }'
+  ].join('\n');
+
+  MoxiePortal.ready(function (portal) {
+    portal.style(CSS);
+    portal.home.mount({
+      name: 'quicklinks',
+      render: function () {
+        var features = portal.features();
+        var card = portal.card({ title: TITLE, icon: LINK_ICON });
+        var grid = portal.el('div', 'mp-ql');
+        LINKS.forEach(function (l) {
+          if (l.path === '/requests' && !features.ticketsEnabled) return;
+          var item = portal.button('mp-ql-item', function () { portal.go(l.path); });
+          var icon = portal.el('span', 'mp-ql-icon');
+          icon.appendChild(portal.svg(l.icon, 18));
+          var text = portal.el('span');
+          text.appendChild(portal.el('strong', null, l.label));
+          text.appendChild(portal.el('small', null, l.text));
+          item.appendChild(icon);
+          item.appendChild(text);
+          grid.appendChild(item);
+        });
+        card.appendChild(grid);
+        return card;
+      }
+    });
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
 })();
