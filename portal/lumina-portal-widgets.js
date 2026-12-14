@@ -53,7 +53,12 @@
   var CLIENT_FILTER = null;
 
   // Task status labels that mean the client has to do something.
-  var WAITING_STATUSES = ['Client Approval', 'Awaiting Client'];
+  var WAITING_STATUSES = ['Waiting on Client', 'Client Approval', 'Awaiting Client'];
+  // Any open task assigned to a client contact also counts as waiting on the client.
+  // (Client contacts have negative user IDs in Moxie; Lumina team members are positive.)
+  var COUNT_CLIENT_ASSIGNED = true;
+  // Tasks whose names start with this are Lumina's own work and never count as waiting.
+  var INTERNAL_PREFIX = 'Lumina:';
 
   // Ticket (request) status labels that mean the client has to do something.
   var TICKET_WAITING_STATUSES = ['Waiting on Client', 'Options Sent'];
@@ -260,7 +265,9 @@
       var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
       var date = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(value);
       if (isNaN(date)) return null;
-      return 'Due ' + date.toLocaleDateString(store.state.locale || undefined, { month: 'short', day: 'numeric' });
+      var label = date.toLocaleDateString(store.state.locale || undefined, { month: 'short', day: 'numeric' });
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      return (date < today ? 'Overdue · was due ' : 'Due ') + label;
     }
 
     // An amount in the workspace currency, e.g. "$1,234.50".
@@ -423,7 +430,14 @@
         return data.tasks().then(function (items) {
           var wanted = WAITING_STATUSES.map(norm);
           var waiting = items.filter(function (item) {
-            return item.status && wanted.indexOf(norm(item.status.label)) !== -1;
+            var t = item.task;
+            if (!item.status || item.status.complete || t.completed) return false;
+            if (INTERNAL_PREFIX && norm(t.name || '').indexOf(norm(INTERNAL_PREFIX)) === 0) return false;
+            if (wanted.indexOf(norm(item.status.label)) !== -1) return true;
+            if (!COUNT_CLIENT_ASSIGNED) return false;
+            var who = t.assignedToList || t.assignedTo || [];
+            if (!Array.isArray(who)) who = [who];
+            return who.some(function (id) { return Number(id) < 0; });
           });
           waiting.sort(function (a, b) {
             var da = a.task.dueDate || '9999', db = b.task.dueDate || '9999';
@@ -720,7 +734,7 @@
   // How each waiting task status reads in the sentence: "2 to approve, 1 to send".
   // Keys are status labels from the parent's WAITING_STATUSES (case is ignored).
   var VERBS = { 'Client Approval': 'to approve', 'Awaiting Client': 'to review' };
-  var VERB_DEFAULT = 'to look at';
+  var VERB_DEFAULT = 'to complete';
   var TICKET_NOUN = ['request reply', 'request replies'];
   // Client custom-field mapping key holding a monthly retainer cap in hours. Clients without
   // a value get no hours bar.
