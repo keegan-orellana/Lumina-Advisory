@@ -725,7 +725,8 @@
   var PRIMARY_EMPTY = 'See your projects';
   var SECONDARY = 'Schedule a call';
   // Where the secondary button and the "pick a time" link go.
-  var SCHEDULE_PATH = 'https://cal.com/keeganorellana/client-meeting-lumina-advisory';
+  // Portal page where clients book (Moxie's built-in Meetings tab).
+  var SCHEDULE_PATH = '/meetings/schedulers';
   var PANEL_TITLE = 'Next up';
   var NO_CALL = 'No call booked';
   var PICK_TIME = 'pick a time';
@@ -930,7 +931,7 @@
           });
           primary.textContent = total ? PRIMARY : PRIMARY_EMPTY;
           buttons.appendChild(primary);
-          var ghost = portal.button('mp-g-btn is-ghost', function () { window.open(SCHEDULE_PATH, '_blank'); });
+          var ghost = portal.button('mp-g-btn is-ghost', function () { portal.go(SCHEDULE_PATH); });
           ghost.textContent = SECONDARY;
           buttons.appendChild(ghost);
           top.appendChild(buttons);
@@ -956,7 +957,7 @@
           if (!meeting) {
             var small = portal.el('small');
             small.appendChild(document.createTextNode(NO_CALL + ' · '));
-            var pick = portal.button(null, function () { window.open(SCHEDULE_PATH, '_blank'); });
+            var pick = portal.button(null, function () { portal.go(SCHEDULE_PATH); });
             pick.textContent = PICK_TIME;
             small.appendChild(pick);
             next.appendChild(small);
@@ -1426,7 +1427,7 @@
   // or your own SVG markup such as '<circle cx="12" cy="12" r="9"/>'. Leave either out
   // to keep the portal's own.
   var RENAMES = {
-    Meetings: { label: 'Schedule a Call', icon: 'calendar' },
+    Meetings: { label: 'Book a Call', icon: 'calendar' },
     Requests: { label: 'Submit a Request', icon: 'ticket' }
   };
   // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
@@ -1665,7 +1666,7 @@
     }
 
     // Portal paths the Help Center may open (its "Submit a request" link and similar).
-    var HELP_PATHS = /^\/(requests(\/new)?|projects|invoices|agreements|welcome|pages\/[a-z0-9-]+)$/;
+    var HELP_PATHS = /^\/(requests(\/new)?|meetings\/(schedulers|booked)|projects|invoices|agreements|welcome|pages\/[a-z0-9-]+)$/;
     function onMessage(e) {
       if (e.origin !== HELP_ORIGIN || !e.data) return;
       if (e.data.type === 'lumina-help-ready') tellHelpCenter();
@@ -1700,7 +1701,7 @@
   var LINKS = [
     { label: 'Help Center', text: 'Step-by-step guides and answers', path: '/pages/help-center',
       icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
-    { label: 'Book a Call', text: 'Schedule time with Lumina', path: '/pages/book-a-call',
+    { label: 'Book a Call', text: 'Schedule time with Lumina', path: '/meetings/schedulers',
       icon: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>' },
     { label: 'Submit a Request', text: 'Get help or start something new', path: '/requests',
       icon: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>' },
