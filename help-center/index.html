@@ -1140,9 +1140,9 @@ conflicts I need to resolve.</pre></div>
   <h2>Still have questions?</h2>
   <p>Can't find what you need? Reach out any of these ways.</p>
   <div class="opts">
-    <a class="opt" href="https://clients.theluminaadvisory.com" target="_blank" rel="noopener"><b>Submit a request</b><span>Open Requests in your client portal and send a support request.</span></a>
+    <a class="opt" href="https://clients.theluminaadvisory.com/requests" data-portal="/requests" target="_blank" rel="noopener"><b>Submit a request</b><span>Open Requests in your client portal and send a support request.</span></a>
     <a class="opt" href="https://cal.com/keeganorellana/client-meeting-lumina-advisory" target="_blank" rel="noopener"><b>Book a call</b><span>Pick a time for a quick client meeting.</span></a>
-    <a class="opt" href="mailto:support@theluminaadvisory.com"><b>Email support</b><span>support@<wbr>theluminaadvisory.com</span></a>
+    <a class="opt" href="mailto:support@theluminaadvisory.com" target="_blank" rel="noopener"><b>Email support</b><span>support@<wbr>theluminaadvisory.com</span></a>
   </div>
 </section>
 </div></main>
@@ -1378,6 +1378,13 @@ window.addEventListener('message', e=>{
   track('identify',{client:CLIENT.name, ref:CLIENT.ref});
 });
 try{ if (window.parent!==window) window.parent.postMessage({type:'lumina-help-ready'},'https://clients.theluminaadvisory.com'); }catch(_){}
+/* Inside the portal, portal links switch the portal page instead of reloading it in this frame. */
+document.addEventListener('click', e=>{
+  const a = e.target.closest && e.target.closest('a[data-portal]');
+  if (!a || window.parent===window) return;
+  e.preventDefault();
+  try{ window.parent.postMessage({type:'lumina-go', path:a.getAttribute('data-portal')},'https://clients.theluminaadvisory.com'); }catch(_){}
+});
 route();
 }
 </script>
