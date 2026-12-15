@@ -21,6 +21,21 @@ button,input{font:inherit}:focus-visible{outline:3px solid var(--sun);outline-of
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* Light and dark mode: inside the portal, follow the portal's setting (it sends
+   'lumina-theme'); opened on its own, follow the device setting. */
+(function(){
+  var root=document.documentElement, framed=window.parent!==window, told=false;
+  function set(d){ root.classList.toggle('dark',!!d); }
+  var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
+  if(!framed&&mq){ set(mq.matches); mq.addEventListener&&mq.addEventListener('change',function(e){ if(!told) set(e.matches); }); }
+  window.addEventListener('message',function(e){
+    if(e.origin!=='https://clients.theluminaadvisory.com'||!e.data||e.data.type!=='lumina-theme') return;
+    told=true; set(e.data.dark);
+  });
+  if(framed){ try{ window.parent.postMessage({type:'lumina-frame-ready'},'https://clients.theluminaadvisory.com'); }catch(_){} }
+})();
+</script>
 </head>
 <body>
 
@@ -1433,6 +1448,54 @@ h1,h2,h3{letter-spacing:-.01em}
 .toc a{border-radius:0 999px 999px 0}
 .fbform textarea,.fbform input{border-radius:16px}
 @media(max-width:760px){.art article{padding:24px 20px;border-radius:22px}.feat{padding:24px}}
+</style>
+<style id="dark-mode">
+/* Dark mode, matching the portal's dark theme */
+html.dark{color-scheme:dark;--ink:#E8E5DE;--mut:#B7C2BB;--line:rgba(232,229,222,.16);--soft:#10201A;--stone:rgba(255,255,255,.08)}
+html.dark body{background:#10201A;color:#E8E5DE}
+html.dark a{color:#E8C040}html.dark a:hover{color:#F0CC55}
+html.dark .top{background:#0F2E23}
+html.dark .logo{filter:brightness(0) invert(1)}
+html.dark .brand span{color:#E8C040}
+html.dark .hero{background:#0F2E23}
+html.dark .sbox input{background:#17543A;color:#E8E5DE}
+html.dark .sbox input::placeholder{color:#B7C2BB}
+html.dark .sbox svg{stroke:#E8C040}
+html.dark .card,html.dark .feat,html.dark .list,html.dark .art article,html.dark .legend a,html.dark .opt,html.dark .media{background:#17543A;color:#E8E5DE;box-shadow:none}
+html.dark .card p,html.dark .feat p,html.dark .still>p{color:#B7C2BB}
+html.dark .card .more{color:#E8C040}
+html.dark .ico,html.dark .doc{background:rgba(232,192,64,.16)}
+html.dark svg[stroke="#17543A"]{stroke:#E8C040}
+html.dark svg[fill="#17543A"]{fill:#E8C040}
+html.dark .list a,html.dark .list .soon{color:#E8E5DE}
+html.dark .list a:hover{background:rgba(255,255,255,.06)}
+html.dark .list a::after{color:#E8C040}
+html.dark .btn{background:#E8C040;color:#0F2E23}
+html.dark .btn:hover{background:#F0CC55;color:#0F2E23}
+html.dark .btn.ghost{background:transparent;color:#E8C040;border-color:#E8C040}
+html.dark .lede{color:#DCE8E1}
+html.dark .art p,html.dark .art li{color:#DCE6E0}
+html.dark .art h1,html.dark .art h2,html.dark .art h3,html.dark .sec>h2,html.dark .feat h2,html.dark .card h3{color:#F3F1EB}
+html.dark .note{background:rgba(255,255,255,.06);border-left-color:#E8C040}
+html.dark .note b.t{color:#E8C040}
+html.dark .note.warn{background:rgba(139,32,32,.25);border-left-color:#E07A7A}
+html.dark .note.warn b.t{color:#F2A3A3}
+html.dark th{background:#0F2E23;color:#E8C040}
+html.dark td{border-color:rgba(232,229,222,.16)}
+html.dark td:first-child{background:rgba(255,255,255,.05)}
+html.dark .code{background:#0F2E23;border-color:rgba(232,229,222,.16)}
+html.dark .code button,html.dark .fbform .primary{background:#E8C040;color:#0F2E23}
+html.dark .helpful button{background:transparent;border-color:#E8C040;color:#E8C040}
+html.dark .helpful button:hover{background:#E8C040;color:#0F2E23}
+html.dark .fbform textarea,html.dark .fbform input{background:#10201A;color:#E8E5DE;border-color:rgba(232,229,222,.25)}
+html.dark .still,html.dark .wheel,html.dark .empty,html.dark .media .ph{background:#17543A}
+html.dark .toc a{color:#DCE6E0}
+html.dark .toc a:hover{color:#E8C040;border-left-color:#E8C040}
+html.dark .crumbs{color:#B7C2BB}
+html.dark .tag{color:#0F2E23}
+html.dark footer{background:#0F2E23}
+html.dark .wheel line{stroke:rgba(232,229,222,.25)}
+html.dark .wheel circle[stroke="#fff"]{stroke:#17543A}
 </style>
 </body>
 </html>

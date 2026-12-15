@@ -114,8 +114,48 @@ a{color:var(--ever)}
  .panel{padding:28px 22px;border-radius:22px}
  .band{padding:32px 24px}
 }
+
+/* Dark mode */
+html.dark{color-scheme:dark;--mut:#B7C2BB;--line:rgba(232,229,222,.16);--stone:rgba(255,255,255,.1)}
+html.dark body{background:#10201A;color:#E8E5DE}
+html.dark .hero{background:#0F2E23}
+html.dark .tabs button{color:#8FA399}
+html.dark .tabs button:hover,html.dark .tabs button[aria-selected="true"]{color:#E8C040}
+html.dark .panel,html.dark .step{background:#17543A;box-shadow:none}
+html.dark .panel .kicker,html.dark .panel blockquote,html.dark .inc b{color:#E8C040}
+html.dark .inc div{background:rgba(255,255,255,.07);border-top-color:#E8C040}
+html.dark .prov span{background:rgba(255,255,255,.1);color:#E8E5DE}
+html.dark .pill.ever{background:#E8C040;color:#0F2E23}
+html.dark .pill.ever:hover{background:#F0CC55}
+html.dark .pill.ghost,html.dark .panel .actions .pill.ghost{border-color:#E8C040;color:#E8C040}
+html.dark .pill.ghost:hover,html.dark .panel .actions .pill.ghost:hover{background:#E8C040;color:#0F2E23}
+html.dark .band{background:#17543A}
+html.dark .wheel .ring{stroke:rgba(232,229,222,.25)}
+html.dark .wheel .lamp{stroke:#E8C040}
+html.dark .wheel .lamp path[fill="#17543A"]{fill:#E8C040}
+html.dark .node circle.dot{fill:#17543A;stroke:rgba(232,229,222,.25)}
+html.dark .node .ic{stroke:#E8C040}
+html.dark .node text{fill:#B7C2BB}
+html.dark .node.on circle.dot{fill:#E8C040;stroke:#E8C040}
+html.dark .node.on .ic{stroke:#0F2E23}
+html.dark .node.on text{fill:#E8C040}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<script>
+/* Light and dark mode: inside the portal, follow the portal's setting (it sends
+   'lumina-theme'); opened on its own, follow the device setting. */
+(function(){
+  var root=document.documentElement, framed=window.parent!==window, told=false;
+  function set(d){ root.classList.toggle('dark',!!d); }
+  var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
+  if(!framed&&mq){ set(mq.matches); mq.addEventListener&&mq.addEventListener('change',function(e){ if(!told) set(e.matches); }); }
+  window.addEventListener('message',function(e){
+    if(e.origin!=='https://clients.theluminaadvisory.com'||!e.data||e.data.type!=='lumina-theme') return;
+    told=true; set(e.data.dark);
+  });
+  if(framed){ try{ window.parent.postMessage({type:'lumina-frame-ready'},'https://clients.theluminaadvisory.com'); }catch(_){} }
+})();
+</script>
 </head>
 <body>
 
@@ -224,9 +264,9 @@ const NS = 'http://www.w3.org/2000/svg';
 
 // Wheel: soft glow in the middle, eight nodes around it.
 svg.innerHTML = '<defs><radialGradient id="wg"><stop offset="0" stop-color="#E8C040" stop-opacity=".7"/><stop offset=".45" stop-color="#E8C040" stop-opacity=".2"/><stop offset="1" stop-color="#E8C040" stop-opacity="0"/></radialGradient></defs>'
- + '<circle cx="220" cy="220" r="150" fill="none" stroke="#DDD8CC" stroke-width="1.5" stroke-dasharray="3 7"/>'
+ + '<circle class="ring" cx="220" cy="220" r="150" fill="none" stroke="#DDD8CC" stroke-width="1.5" stroke-dasharray="3 7"/>'
  + '<circle cx="220" cy="220" r="95" fill="url(#wg)"/>'
- + '<g transform="translate(220 218)" fill="none" stroke="#17543A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -34v8"/><path d="M-14 -24h28l-4 -8h-20z" fill="#17543A"/><rect x="-16" y="-24" width="32" height="42" rx="8" fill="#FFF3C4"/><path d="M-19 18h38l-3 7h-32z" fill="#17543A"/><path d="M0 -10c6 7 6 14 0 18c-6-4-6-11 0-18z" fill="#E8C040" stroke="none"/></g>';
+ + '<g class="lamp" transform="translate(220 218)" fill="none" stroke="#17543A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -34v8"/><path d="M-14 -24h28l-4 -8h-20z" fill="#17543A"/><rect x="-16" y="-24" width="32" height="42" rx="8" fill="#FFF3C4"/><path d="M-19 18h38l-3 7h-32z" fill="#17543A"/><path d="M0 -10c6 7 6 14 0 18c-6-4-6-11 0-18z" fill="#E8C040" stroke="none"/></g>';
 const R = 150, nodes = [];
 CATS.forEach((c, i) => {
   const a = (-90 + i * 45) * Math.PI / 180, x = 220 + R * Math.cos(a), y = 220 + R * Math.sin(a);
