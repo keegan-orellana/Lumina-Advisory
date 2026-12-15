@@ -1741,6 +1741,16 @@
       }
     }
     portal.onDom(function () { sendTheme(false); });
+    // A link like /pages/help-center?article=zapier-client-access (for example in a task)
+    // opens that Help Center article once the Help Center has loaded.
+    function articleFromUrl() {
+      var r = portal.router.currentRoute;
+      var id = r && r.path === '/pages/help-center' && r.query && r.query.article;
+      if (id && /^[a-z0-9-]+$/.test(String(id)) && id !== lastUrlArticle) { lastUrlArticle = id; pendingArticle = String(id); openArticle(); }
+    }
+    var lastUrlArticle = null;
+    portal.onRoute(function () { lastUrlArticle = null; articleFromUrl(); });
+    articleFromUrl();
     function onMessage(e) {
       if (e.origin !== HELP_ORIGIN || !e.data) return;
       if (e.data.type === 'lumina-help-ready' || e.data.type === 'lumina-frame-ready') sendTheme(true);
