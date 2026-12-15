@@ -722,16 +722,25 @@
   // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
   var NOT_FOR = null;
 
-  // White logo in the green left menu (same file as the website header).
-  var WHITE_LOGO = 'https://theluminaadvisory.com/logo.png';
+  // White logo in the green left menu, made the same way as the website header
+  // (a white filter over the colour logo uploaded in Moxie).
   var PORTAL_LOGO_ID = '3f8e73d9-2f6c-4417-b7b7-8d3e72b0f2ea'; // the colour logo uploaded in Moxie
 
   MoxiePortal.ready(function (portal) {
     portal.style(CSS.join('\n'));
+    // Only where the logo sits on a dark background (the green menu), never on white.
+    function onDark(el) {
+      for (var n = el; n && n !== document.body; n = n.parentElement) {
+        var m = getComputedStyle(n).backgroundColor.match(/\d+(\.\d+)?/g);
+        if (m && (m.length < 4 || +m[3] > 0)) return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) < 110;
+      }
+      return false;
+    }
     function whiteLogo() {
-      var imgs = document.querySelectorAll('#left-nav img');
+      var imgs = document.querySelectorAll('img.brand-logo, #left-nav img');
       for (var i = 0; i < imgs.length; i++) {
-        if ((imgs[i].getAttribute('src') || '').indexOf(PORTAL_LOGO_ID) > -1) imgs[i].setAttribute('src', WHITE_LOGO);
+        var src = imgs[i].getAttribute('src') || '';
+        if (src.indexOf(PORTAL_LOGO_ID) > -1) imgs[i].style.filter = onDark(imgs[i]) ? 'brightness(0) invert(1)' : '';
       }
     }
     portal.onDom(whiteLogo);
