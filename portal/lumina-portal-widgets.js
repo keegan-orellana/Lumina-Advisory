@@ -722,8 +722,20 @@
   // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
   var NOT_FOR = null;
 
+  // White logo in the green left menu (same file as the website header).
+  var WHITE_LOGO = 'https://theluminaadvisory.com/logo.png';
+  var PORTAL_LOGO_ID = '3f8e73d9-2f6c-4417-b7b7-8d3e72b0f2ea'; // the colour logo uploaded in Moxie
+
   MoxiePortal.ready(function (portal) {
     portal.style(CSS.join('\n'));
+    function whiteLogo() {
+      var imgs = document.querySelectorAll('#left-nav img');
+      for (var i = 0; i < imgs.length; i++) {
+        if ((imgs[i].getAttribute('src') || '').indexOf(PORTAL_LOGO_ID) > -1) imgs[i].setAttribute('src', WHITE_LOGO);
+      }
+    }
+    portal.onDom(whiteLogo);
+    whiteLogo();
   }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
 })();
 
