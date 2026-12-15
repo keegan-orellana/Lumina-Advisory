@@ -1393,6 +1393,11 @@ window.addEventListener('message', e=>{
   track('identify',{client:CLIENT.name, ref:CLIENT.ref});
 });
 try{ if (window.parent!==window) window.parent.postMessage({type:'lumina-help-ready'},'https://clients.theluminaadvisory.com'); }catch(_){}
+/* The portal can ask for a specific article (from What We Can Source). */
+window.addEventListener('message', e=>{
+  if (e.origin!=='https://clients.theluminaadvisory.com' || !e.data || e.data.type!=='lumina-open') return;
+  const id=String(e.data.id||''); if (byId[id] || CATS[id]) location.hash=id;
+});
 /* Inside the portal, portal links switch the portal page instead of reloading it in this frame. */
 document.addEventListener('click', e=>{
   const a = e.target.closest && e.target.closest('a[data-portal]');
@@ -1403,5 +1408,31 @@ document.addEventListener('click', e=>{
 route();
 }
 </script>
+<style id="refresh-2026-12">
+/* Website-style refresh (Dec 2026): brand colors and fonts, website shapes. */
+body{background:var(--soft)}
+h1,h2,h3{letter-spacing:-.01em}
+.hero{padding:64px 0 76px}
+.hero::after{right:-10%;top:-45%;width:60vw;max-width:760px;height:auto;aspect-ratio:1;border:0;box-shadow:none;background:radial-gradient(circle,rgba(232,192,64,.5) 0%,rgba(232,192,64,.18) 34%,rgba(232,192,64,0) 68%)}
+.hero h1{font-size:clamp(36px,5.4vw,62px);line-height:1.05}
+.hero p{font-size:18px;color:#DCE8E1}
+.sbox input{border-radius:999px;padding:17px 22px 17px 54px;box-shadow:0 10px 34px rgba(0,0,0,.22)}
+.chips a{padding:7px 14px}
+.sec>h2{font-size:clamp(28px,3.4vw,38px)}
+.card{border:0;border-radius:24px;padding:26px;box-shadow:0 1px 2px rgba(16,32,26,.05),0 10px 30px rgba(16,32,26,.06)}
+.card:hover{box-shadow:0 14px 40px rgba(23,84,58,.14);transform:translateY(-3px)}
+.ico{border-radius:50%;background:#FBF3D5}
+.feat{border-radius:28px;padding:36px;background:#fff;box-shadow:0 10px 30px rgba(16,32,26,.06)}
+.btn{border-radius:999px;padding:13px 22px}
+.btn.ghost{border-width:2px}
+.tag{background:var(--sun);color:var(--deep,#0F2E23)}
+.list{border:0;border-radius:20px;box-shadow:0 8px 24px rgba(16,32,26,.05);overflow:hidden}
+.art article{background:#fff;border-radius:28px;padding:36px 40px;box-shadow:0 10px 30px rgba(16,32,26,.06)}
+.art h1{font-size:clamp(32px,4.4vw,46px)}
+.note{border-radius:18px}
+.toc a{border-radius:0 999px 999px 0}
+.fbform textarea,.fbform input{border-radius:16px}
+@media(max-width:760px){.art article{padding:24px 20px;border-radius:22px}.feat{padding:24px}}
+</style>
 </body>
 </html>

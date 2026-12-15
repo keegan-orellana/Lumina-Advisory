@@ -692,8 +692,30 @@
     '#left-nav .portal-nav-link.is-active { color: #E8C040 !important; }',
     /* Accent button colour */
     '.v-btn.primary { background-color: #C8A028 !important; border-color: #C8A028 !important; }',
-    '.v-btn.primary:hover { background-color: #B08E20 !important; border-color: #B08E20 !important; }'
+    '.v-btn.primary:hover { background-color: #B08E20 !important; border-color: #B08E20 !important; }',
+    /* Website-style refresh (Dec 2026): brand colours and fonts, website shapes */
+    '#app { --v-sidebar-base: #17543A !important; }',
+    '.v-main h1, .v-main .page-title, .mp-cg h3, .mp-rg h3, #mp-greeting h2 { font-family: Fraunces, Georgia, serif !important; font-weight: 600 !important; letter-spacing: -0.01em; }',
+    '.v-btn:not(.v-btn--icon):not(.v-btn--fab):not(.v-btn--round) { border-radius: 999px !important; }',
+    '#mp-home #mp-greeting { border-radius: 28px !important; background: radial-gradient(circle at 88% 10%, rgba(232,192,64,.45) 0%, rgba(232,192,64,.14) 28%, rgba(232,192,64,0) 55%), #17543A !important; }',
+    '#mp-greeting h2 { font-size: 34px !important; line-height: 1.1 !important; }',
+    '#mp-greeting .mp-g-btn { border-radius: 999px !important; padding: 12px 24px !important; }',
+    '#mp-greeting .mp-g-panel { border-radius: 22px !important; }',
+    '.mp-card { border: 0 !important; border-radius: 22px !important; box-shadow: 0 1px 2px rgba(16,32,26,.05), 0 10px 30px rgba(16,32,26,.06) !important; }',
+    '.mp-card .mp-icon { border-radius: 50% !important; background: #FBF3D5 !important; color: #17543A !important; }',
+    '.mp-rg, .mp-cg { border: 0 !important; border-radius: 26px !important; box-shadow: 0 1px 2px rgba(16,32,26,.05), 0 10px 30px rgba(16,32,26,.06); }',
+    '.mp-rg h3, .mp-cg h3 { font-size: 26px !important; }',
+    '.mp-rg-item, .mp-cg-item { border-radius: 18px !important; }',
+    '.mp-cg-btn { border-radius: 999px !important; }',
+    '#left-nav .need-help, #left-nav [class*="mp-help"] { border-radius: 18px !important; }'
   ];
+  // Brand fonts (Fraunces headlines, Inter body, Space Grotesk accents), loaded once.
+  if (!document.getElementById('lumina-fonts')) {
+    var lf = document.createElement('link');
+    lf.id = 'lumina-fonts'; lf.rel = 'stylesheet';
+    lf.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Space+Grotesk:wght@500;600&display=swap';
+    document.head.appendChild(lf);
+  }
   // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
   // null means every client the parent script allows.
   var ONLY_FOR = null;
@@ -745,7 +767,7 @@
   var HIDE_HEADING = true;
   var HIDE_WELCOME = true;
   // Colours. The defaults follow the portal's menu colour and accent.
-  var BAND_BACKGROUND = '#0F2E23';
+  var BAND_BACKGROUND = '#17543A';
   var BAND_TEXT = '#ffffff';
   var ACCENT = '#E8C040';
   var ACCENT_TEXT = '#0F2E23';
@@ -1667,11 +1689,26 @@
     }
 
     // Portal paths the Help Center may open (its "Submit a request" link and similar).
-    var HELP_PATHS = /^\/(requests(\/new)?|meetings\/(schedulers|booked)|projects|invoices|agreements|welcome|pages\/[a-z0-9-]+)$/;
+    // Embedded pages (Help Center, What We Can Source) may also pass ?type= / ?book=
+    // and ask for a Help Center article, which is opened once the Help Center loads.
+    var HELP_PATHS = /^\/(requests(\/new)?|meetings\/(schedulers|booked)|projects|invoices|agreements|welcome|pages\/[a-z0-9-]+)(\?(type|book)=[a-z]+)?$/;
+    var pendingArticle = null;
+    function openArticle() {
+      if (!pendingArticle) return;
+      var frames = document.querySelectorAll('iframe');
+      for (var i = 0; i < frames.length; i++) {
+        if ((frames[i].src || '').indexOf(HELP_ORIGIN + '/Lumina-Advisory/help-center') === 0) {
+          try { frames[i].contentWindow.postMessage({ type: 'lumina-open', id: pendingArticle }, HELP_ORIGIN); } catch (e) {}
+        }
+      }
+    }
     function onMessage(e) {
       if (e.origin !== HELP_ORIGIN || !e.data) return;
-      if (e.data.type === 'lumina-help-ready') tellHelpCenter();
-      if (e.data.type === 'lumina-go' && HELP_PATHS.test(String(e.data.path || ''))) portal.go(e.data.path);
+      if (e.data.type === 'lumina-help-ready') { tellHelpCenter(); openArticle(); pendingArticle = null; }
+      if (e.data.type === 'lumina-go' && HELP_PATHS.test(String(e.data.path || ''))) {
+        if (/^[a-z0-9-]+$/.test(String(e.data.article || ''))) pendingArticle = e.data.article;
+        portal.go(e.data.path);
+      }
     }
     window.addEventListener('message', onMessage);
 
