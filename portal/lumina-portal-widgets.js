@@ -1849,7 +1849,6 @@
     { key: 'feedback', match: /feedback/i, name: 'Project Feedback', text: 'Feedback on a finished project or deliverable: what worked well and what could be better.' }
   ];
   var CTA = 'Start this request';
-  var BUTTON = 'New request';
   var HELP_TEXT = 'More detail in the Help Center';
   var HELP_PATH = '/pages/help-center';
   var NOTE = 'Urgent outage with internet, phones or a critical system? Contact that provider\'s support line first, then open a request.';
@@ -1867,7 +1866,6 @@
     '.mp-rg-item span { font-size: 13px; line-height: 1.5; }',
     '.mp-rg-item .mp-rg-cta { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 600; color: #17543A; }',
     '.mp-rg-foot { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 14px; }',
-    '.mp-rg-btn { background: #17543A; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }',
     '.mp-rg-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: #17543A; cursor: pointer; }',
     '.mp-rg-link:hover { text-decoration: underline; }',
     '.mp-rg-note { margin-top: 12px; font-size: 12px; opacity: .7; }'
@@ -1894,14 +1892,8 @@
       });
       box.appendChild(grid);
       var foot = portal.el('div', 'mp-rg-foot');
-      var btn = portal.button('mp-rg-btn', function () {
-        var native = Array.prototype.find.call(document.querySelectorAll('.request-list-page button'), function (b) { return /new request/i.test(b.textContent); });
-        if (native) native.click(); else portal.go('/requests/new');
-      });
-      btn.textContent = BUTTON;
       var help = portal.button('mp-rg-link', function () { portal.go(HELP_PATH); });
       help.textContent = HELP_TEXT + ' →';
-      foot.appendChild(btn);
       foot.appendChild(help);
       box.appendChild(foot);
       box.appendChild(portal.el('p', 'mp-rg-note', NOTE));
