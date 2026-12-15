@@ -15,7 +15,8 @@
  *   8. Usage tracking (Umami page views, tagged by client)
  *   9. Quick links card on Home (Help Center, Book a Call, and more)
  *  10. Contact card on Home (email, call or text, hours, replay the tour)
- *  11. Request guide on the Requests page (which request type to use)
+ *  11. Request guide on the Requests page (clickable, opens the chosen type)
+ *  12. Call guide on the Book a Call page (what each call is for, book buttons)
  *
  * IMPORTANT: Do NOT turn on "Use as landing page" until Keegan previews.
  *
@@ -1833,16 +1834,21 @@
  *
  * Fills the empty space under the request list with a short guide to each
  * request type, so clients pick the right one before opening a form.
- * Edit TYPES to match the request types in Moxie (Settings > Requests).
+ * Each card is clickable: it opens New request with that type already chosen
+ * (/requests/new?type=support|vendor|feedback). The same links work from
+ * anywhere in the portal or Help Center.
+ * Edit TYPES to match the request types in Moxie (Settings > Requests);
+ * match is tested against the request type's name.
  * -------------------------------------------------------------------------- */
 (function () {
   var TITLE = 'Which request should I use?';
-  var INTRO = 'Pick the type that fits best. Not sure? Choose General & Support and it will be routed to the right place.';
+  var INTRO = 'Click the type that fits best to start that request. Not sure? Choose General & Support and it will be routed to the right place.';
   var TYPES = [
-    { name: 'General & Support Request', text: 'Questions, help with a supported platform (Google Workspace, monday.com, HubSpot, Zapier, Make), access changes, documentation, or anything that does not fit another type.' },
-    { name: 'Vendor / Procurement Request', text: 'Shopping for a new provider or better terms on an existing one: internet, phones, software, cybersecurity, payroll, payment processing, and more. Sourcing has no fee and never uses paid hours.' },
-    { name: 'Project Feedback', text: 'Feedback on a finished project or deliverable: what worked well and what could be better.' }
+    { key: 'support', match: /general|support/i, name: 'General & Support Request', text: 'Questions, help with a supported platform (Google Workspace, monday.com, HubSpot, Zapier, Make), access changes, documentation, or anything that does not fit another type.' },
+    { key: 'vendor', match: /vendor|procurement/i, name: 'Vendor / Procurement Request', text: 'Shopping for a new provider or better terms on an existing one: internet, phones, software, cybersecurity, payroll, payment processing, and more. Sourcing has no fee and never uses paid hours.' },
+    { key: 'feedback', match: /feedback/i, name: 'Project Feedback', text: 'Feedback on a finished project or deliverable: what worked well and what could be better.' }
   ];
+  var CTA = 'Start this request';
   var BUTTON = 'New request';
   var HELP_TEXT = 'More detail in the Help Center';
   var HELP_PATH = '/pages/help-center';
@@ -1855,9 +1861,11 @@
     '.mp-rg h3 { margin: 0 0 4px; font-size: 18px; }',
     '.mp-rg > p { margin: 0 0 14px; font-size: 14px; opacity: .75; }',
     '.mp-rg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }',
-    '.mp-rg-item { padding: 14px 16px; border-radius: 12px; background: #F6F4EF; border-left: 4px solid #17543A; }',
-    '.mp-rg-item strong { display: block; font-size: 15px; margin-bottom: 4px; color: #17543A; }',
+    '.mp-rg-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 14px 16px; border: 1px solid transparent; border-left: 4px solid #17543A; border-radius: 12px; background: #F6F4EF; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s; }',
+    '.mp-rg-item:hover, .mp-rg-item:focus-visible { background: #EFEBE2; border-color: #17543A; box-shadow: 0 2px 8px rgba(16,32,26,.08); outline: none; }',
+    '.mp-rg-item strong { display: block; font-size: 15px; color: #17543A; }',
     '.mp-rg-item span { font-size: 13px; line-height: 1.5; }',
+    '.mp-rg-item .mp-rg-cta { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 600; color: #17543A; }',
     '.mp-rg-foot { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 14px; }',
     '.mp-rg-btn { background: #17543A; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }',
     '.mp-rg-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: #17543A; cursor: pointer; }',
@@ -1869,6 +1877,7 @@
     if (!portal.features().ticketsEnabled) return;
     portal.style(CSS);
     var live = true;
+    var applied = null; // fullPath of the New request visit we already set the type for
 
     function build() {
       var box = portal.el('section', 'mp-rg');
@@ -1876,16 +1885,18 @@
       box.appendChild(portal.el('p', null, INTRO));
       var grid = portal.el('div', 'mp-rg-grid');
       TYPES.forEach(function (t) {
-        var item = portal.el('div', 'mp-rg-item');
+        var item = portal.button('mp-rg-item', function () { portal.go('/requests/new?type=' + t.key); });
+        item.setAttribute('aria-label', CTA + ': ' + t.name);
         item.appendChild(portal.el('strong', null, t.name));
         item.appendChild(portal.el('span', null, t.text));
+        item.appendChild(portal.el('span', 'mp-rg-cta', CTA + ' →'));
         grid.appendChild(item);
       });
       box.appendChild(grid);
       var foot = portal.el('div', 'mp-rg-foot');
       var btn = portal.button('mp-rg-btn', function () {
         var native = Array.prototype.find.call(document.querySelectorAll('.request-list-page button'), function (b) { return /new request/i.test(b.textContent); });
-        if (native) native.click(); else window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (native) native.click(); else portal.go('/requests/new');
       });
       btn.textContent = BUTTON;
       var help = portal.button('mp-rg-link', function () { portal.go(HELP_PATH); });
@@ -1897,7 +1908,25 @@
       return box;
     }
 
+    // On New request, pick the type named in ?type= once per visit, so the
+    // client can still change it afterwards.
+    function preselect() {
+      var route = portal.router.currentRoute;
+      if (!route || route.path !== '/requests/new') { applied = null; return; }
+      var want = route.query && route.query.type;
+      if (!want || applied === route.fullPath) return;
+      var t = TYPES.filter(function (x) { return x.key === String(want).toLowerCase(); })[0];
+      var form = document.querySelector('.new-ticket-form');
+      var vm = form && form.__vue__;
+      var list = vm && vm.$parent && vm.$parent.ticketTypes;
+      if (!t || !list || !list.length) return;
+      var match = list.filter(function (x) { return x.enabled !== false && t.match.test(x.type || ''); })[0];
+      applied = route.fullPath;
+      if (match && vm.ticketType !== match.id) vm.ticketType = match.id;
+    }
+
     function sync() {
+      preselect();
       var onList = portal.router.currentRoute && portal.router.currentRoute.path === '/requests';
       var page = onList && document.querySelector('.request-list-page');
       var box = document.querySelector('.mp-rg');
@@ -1909,5 +1938,153 @@
     portal.onDom(sync);
     sync();
     return function () { live = false; var b = document.querySelector('.mp-rg'); if (b) b.remove(); };
+  }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+/* --------------------------------------------------------------------------
+ * 12. CALL GUIDE — "Which call should I book?" on the Book a Call page
+ *
+ * Replaces the plain meeting cards with a guide showing what each call is
+ * for, with a button that opens that call's calendar. If a call named in
+ * CALLS is not found (renamed in Moxie), Moxie's own cards stay visible.
+ * /meetings/schedulers?book=quick|working|strategy opens that calendar
+ * straight away, so other pages can link to a specific call.
+ * Match is tested against the meeting name in Moxie (Scheduling > Meetings).
+ * -------------------------------------------------------------------------- */
+(function () {
+  var TITLE = 'Which call should I book?';
+  var INTRO = 'Pick the call that fits what you want to get done. Each button opens the calendar for that call.';
+  var CALLS = [
+    { key: 'quick', match: /quick/i, name: 'Quick Sync', length: '30 min',
+      lead: 'One topic, handled fast.',
+      uses: ['A status update or check-in', 'One question or decision', 'Reviewing a single quote, report or document', 'A quick look at one small fix'],
+      tip: 'Come with one topic in mind.' },
+    { key: 'working', match: /working/i, name: 'Working Session', length: '45 min',
+      lead: 'Hands-on time to get something done together.',
+      uses: ['Building or fixing something in monday.com, HubSpot, Zapier, Make or Google Workspace', 'A walkthrough or training on one process', 'Comparing vendor quotes or options side by side', 'Cleaning up settings, access or data'],
+      tip: 'Share any files or access ahead of time so the call goes to the work.' },
+    { key: 'strategy', match: /strategy/i, name: 'Strategy Session', length: '60 min',
+      lead: 'Bigger picture planning and decisions.',
+      uses: ['Planning your tech roadmap or next quarter', 'Several topics in one call', 'Big decisions, like switching a platform or provider', 'Going over audit or Tech Spend Review results'],
+      tip: 'Add your agenda when you book.' }
+  ];
+  var NOT_SURE = 'Not sure? Book a Quick Sync. If more time is needed, a follow-up can be scheduled.';
+  var REQUEST_TEXT = 'Quick question that does not need a call? Submit a request instead';
+  var REQUEST_PATH = '/requests';
+  var HOURS = 'Calls are available Monday to Thursday, 9:30 AM to 4:30 PM Eastern, and need at least 24 hours notice.';
+  var ONLY_FOR = null;
+  var NOT_FOR = null;
+
+  var CSS = [
+    '.mp-cg { margin: 8px 0 24px; padding: 20px; border: 1px solid #E8E5DE; border-radius: 14px; background: #fff; }',
+    '.mp-cg h3 { margin: 0 0 4px; font-size: 18px; }',
+    '.mp-cg > p { margin: 0 0 14px; font-size: 14px; opacity: .75; }',
+    '.mp-cg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }',
+    '.mp-cg-item { display: flex; flex-direction: column; padding: 16px; border-radius: 12px; background: #F6F4EF; border-top: 4px solid #17543A; }',
+    '.mp-cg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }',
+    '.mp-cg-item strong { font-size: 16px; color: #17543A; }',
+    '.mp-cg-len { flex: 0 0 auto; padding: 2px 9px; border-radius: 99px; background: #E8C040; color: #10201A; font-size: 12px; font-weight: 600; }',
+    '.mp-cg-lead { margin: 6px 0 8px; font-size: 13px; font-weight: 600; }',
+    '.mp-cg-label { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .65; }',
+    '.mp-cg-item ul { margin: 4px 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.55; }',
+    '.mp-cg-tip { margin: 0 0 14px; font-size: 12px; font-style: italic; opacity: .8; }',
+    '.mp-cg-btn { margin-top: auto; width: 100%; background: #17543A; color: #fff; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; }',
+    '.mp-cg-btn:hover { background: #10402C; }',
+    '.mp-cg-foot { margin-top: 14px; display: grid; gap: 6px; font-size: 13px; }',
+    '.mp-cg-link { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: #17543A; cursor: pointer; text-align: left; }',
+    '.mp-cg-link:hover { text-decoration: underline; }',
+    '.mp-cg-note { margin: 0; font-size: 12px; opacity: .7; }'
+  ].join('\n');
+
+  MoxiePortal.ready(function (portal) {
+    portal.style(CSS);
+    var live = true;
+    var opened = null; // fullPath of the visit whose ?book= we already opened
+
+    function list() {
+      var page = document.querySelector('.scheduler-page');
+      var grid = page && page.querySelector('.scheduler-grid');
+      var btn = grid && grid.querySelector('button');
+      var vm = btn && btn.__vue__ && btn.__vue__.$parent;
+      if (!vm || !vm.schedulers || !vm.bookNow) return null;
+      return { page: page, grid: grid, vm: vm };
+    }
+
+    function find(ctx, call) {
+      return ctx.vm.schedulers.filter(function (s) { return call.match.test(s.name || ''); })[0];
+    }
+
+    function build(ctx) {
+      var box = portal.el('section', 'mp-cg');
+      box.appendChild(portal.el('h3', null, TITLE));
+      box.appendChild(portal.el('p', null, INTRO));
+      var grid = portal.el('div', 'mp-cg-grid');
+      CALLS.forEach(function (c) {
+        var sched = find(ctx, c);
+        if (!sched) return;
+        var item = portal.el('div', 'mp-cg-item');
+        var top = portal.el('div', 'mp-cg-top');
+        top.appendChild(portal.el('strong', null, c.name));
+        top.appendChild(portal.el('span', 'mp-cg-len', c.length));
+        item.appendChild(top);
+        item.appendChild(portal.el('p', 'mp-cg-lead', c.lead));
+        item.appendChild(portal.el('span', 'mp-cg-label', 'Best for'));
+        var ul = portal.el('ul');
+        c.uses.forEach(function (u) { ul.appendChild(portal.el('li', null, u)); });
+        item.appendChild(ul);
+        item.appendChild(portal.el('p', 'mp-cg-tip', c.tip));
+        var b = portal.button('mp-cg-btn', function () { ctx.vm.bookNow(sched); });
+        b.textContent = 'Book a ' + c.name;
+        item.appendChild(b);
+        grid.appendChild(item);
+      });
+      box.appendChild(grid);
+      var foot = portal.el('div', 'mp-cg-foot');
+      foot.appendChild(portal.el('p', 'mp-cg-note', NOT_SURE));
+      var req = portal.button('mp-cg-link', function () { portal.go(REQUEST_PATH); });
+      req.textContent = REQUEST_TEXT + ' →';
+      foot.appendChild(req);
+      foot.appendChild(portal.el('p', 'mp-cg-note', HOURS));
+      box.appendChild(foot);
+      return box;
+    }
+
+    function sync() {
+      var route = portal.router.currentRoute;
+      var onPage = route && route.path === '/meetings/schedulers';
+      var box = document.querySelector('.mp-cg');
+      var ctx = live && onPage && list();
+      if (!ctx) {
+        if (box) box.remove();
+        if (!onPage) opened = null;
+        return;
+      }
+      var all = CALLS.every(function (c) { return find(ctx, c); });
+      if (!box || box.parentElement !== ctx.page) {
+        if (box) box.remove();
+        box = build(ctx);
+        ctx.page.insertBefore(box, ctx.grid);
+      }
+      // Hide Moxie's own cards only when every call has a guide card.
+      if (all) ctx.grid.setAttribute('data-mp-hidden', ''); else ctx.grid.removeAttribute('data-mp-hidden');
+
+      var want = route.query && route.query.book;
+      if (want && opened !== route.fullPath) {
+        opened = route.fullPath;
+        var c = CALLS.filter(function (x) { return x.key === String(want).toLowerCase(); })[0];
+        var sched = c && find(ctx, c);
+        if (sched) ctx.vm.bookNow(sched);
+      }
+    }
+
+    portal.onRoute(sync);
+    portal.onDom(sync);
+    sync();
+    return function () {
+      live = false;
+      var b = document.querySelector('.mp-cg'); if (b) b.remove();
+      var g = document.querySelector('.scheduler-grid[data-mp-hidden]'); if (g) g.removeAttribute('data-mp-hidden');
+    };
   }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
 })();
