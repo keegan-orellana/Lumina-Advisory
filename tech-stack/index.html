@@ -40,6 +40,14 @@ button{font:inherit;cursor:pointer}
 .pill.sun:hover{background:#F0CC55}
 .pill.line{border-color:rgba(255,255,255,.7);color:#fff}
 .pill.line:hover{background:rgba(255,255,255,.12)}
+.alert{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:0 0 16px;padding:16px 20px;border-radius:20px;background:rgba(232,192,64,.16);border:1px solid rgba(200,160,40,.55)}
+.alert h2{font-size:19px;color:var(--head);margin-bottom:6px}
+.alert ul{margin:0;padding:0 0 0 18px;font-size:14.5px}
+.alert li{margin:2px 0}
+.alert li b{font-weight:600}
+.alert .soon{color:var(--clay);font-weight:600}
+html.dark .alert .soon{color:#FFB4B4}
+.alert .pill{border:2px solid var(--accent);color:var(--accent);padding:8px 16px}
 .sample{display:none;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:rgba(232,192,64,.16);border:1px solid rgba(200,160,40,.45);font-size:14px}
 .sample.on{display:block}
 
@@ -265,6 +273,18 @@ function render(){
   }
 
   var h='';
+  /* Coming up: anything with a cancel-by or renewal date in the next 60 days */
+  var soon=[];
+  live.forEach(function(i){
+    var x=i.notice||i.renew, dd=days(x);
+    if(x&&dd>=0&&dd<=60) soon.push({i:i,x:x,dd:dd,cancel:!!i.notice});
+  });
+  soon.sort(function(a,b){return a.dd-b.dd;});
+  if(soon.length){
+    h+='<section class="alert" role="status"><div><h2>Coming up</h2><ul>'+soon.map(function(o){
+      return '<li><b>'+esc(o.i.name)+'</b>'+(o.i.vendor?' ('+esc(o.i.vendor)+')':'')+': '+(o.cancel?'cancel-by date ':'renews ')+fmtD(o.x)+' · <span class="'+(o.dd<=30?'soon':'')+'">'+o.dd+' day'+(o.dd===1?'':'s')+'</span></li>';
+    }).join('')+'</ul></div><button type="button" class="pill" data-kpi="due90">See the details</button></section>';
+  }
   /* KPI tiles */
   h+='<section class="grid kpis" aria-label="Summary">'
    +kpi('Monthly tech spend','<span class="num">'+money(spend)+'</span>',money(spend*12)+' a year · active services',false,'spend','See the breakdown')
