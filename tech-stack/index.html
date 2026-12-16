@@ -55,6 +55,11 @@ button{font:inherit;cursor:pointer}
 .kpi .l{font:600 11.5px "Space Grotesk",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 .kpi .v{font:600 30px/1.1 "Space Grotesk",sans-serif;margin-top:8px;color:var(--head)}
 .kpi .s{font-size:12.5px;color:var(--mut);margin-top:4px}
+button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;transition:transform .15s,border-color .15s,box-shadow .15s}
+button.kpi:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 8px 24px rgba(16,32,26,.08)}
+.kpi .go{display:block;font:600 12px Inter,sans-serif;color:var(--accent);margin-top:auto;padding-top:8px}
+.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,100%{box-shadow:none}25%{box-shadow:0 0 0 4px rgba(232,192,64,.55)}}
 .kpi.warn{border-color:rgba(200,160,40,.6);box-shadow:inset 0 3px 0 var(--sun)}
 
 /* Lifecycle strip */
@@ -205,7 +210,7 @@ var STAGES=[
 var STATUS_LABEL={planned:'Planned',sourcing:'Being sourced',implementing:'Implementing',active:'Active',retired:'Retired'};
 var STATUS_COLOR={planned:'#9AA8A1',sourcing:'#2F6F8F',implementing:'#C8A028',active:'#4A7A3A',retired:'#8A958F'};
 
-var state={data:null,stage:null,showRetired:false,q:'',cat:'',open:{}};
+var state={data:null,stage:null,special:null,showRetired:false,q:'',cat:'',open:{}};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function go(path){ if(framed){ try{ window.parent.postMessage({type:'lumina-go',path:path},PORTAL); }catch(_){} } else window.open(PORTAL+path,'_blank','noopener'); }
@@ -262,11 +267,11 @@ function render(){
   var h='';
   /* KPI tiles */
   h+='<section class="grid kpis" aria-label="Summary">'
-   +kpi('Monthly tech spend','<span class="num">'+money(spend)+'</span>',money(spend*12)+' a year · active services')
-   +kpi('Active services','<span class="num">'+counts.active+'</span>',(counts.implementing?counts.implementing+' being set up':'All set up'))
-   +kpi('Sourced through Lumina','<span class="num">'+luminaCount+'</span>',spend?Math.round(luminaSpend/spend*100)+'% of monthly spend':'')
-   +kpi('Deadlines in 90 days','<span class="num">'+deadlines.length+'</span>',deadlines.length?'Renewal or cancel-by dates':'Nothing due soon',deadlines.length>0)
-   +kpi('Open sourcing','<span class="num">'+(sourcing+requests)+'</span>',requests?requests+' open request'+(requests>1?'s':''):'Comparing options')
+   +kpi('Monthly tech spend','<span class="num">'+money(spend)+'</span>',money(spend*12)+' a year · active services',false,'spend','See the breakdown')
+   +kpi('Active services','<span class="num">'+counts.active+'</span>',(counts.implementing?counts.implementing+' being set up':'All set up'),false,'active','See active services')
+   +kpi('Sourced through Lumina','<span class="num">'+luminaCount+'</span>',spend?Math.round(luminaSpend/spend*100)+'% of monthly spend':'',false,'lumina','See what Lumina sourced')
+   +kpi('Deadlines in 90 days','<span class="num">'+deadlines.length+'</span>',deadlines.length?'Renewal or cancel-by dates':'Nothing due soon',deadlines.length>0,'due90','See the dates')
+   +kpi('Open sourcing','<span class="num">'+(sourcing+requests)+'</span>',requests?requests+' open request'+(requests>1?'s':''):'Comparing options',false,'sourcing','See what is in progress')
    +'</section>';
 
   /* Lifecycle */
@@ -281,7 +286,7 @@ function render(){
     if(!parts.length||/^all/i.test(parts[0])){ byLoc['Shared (all locations)']=(byLoc['Shared (all locations)']||0)+i.cost; return; }
     parts.forEach(function(p){ byLoc[p]=(byLoc[p]||0)+i.cost/parts.length; });
   });
-  h+='<section class="grid two">'
+  h+='<section class="grid two" id="spend">'
    +'<div class="card"><h2>Spend by category</h2><p class="sub">Monthly cost of active services, grouped by Tech Wheel category.</p>'+bars(byCat,function(k){return CAT_COLORS[k]||CAT_COLORS.Other;})+'</div>'
    +'<div class="card"><h2>Spend by location</h2><p class="sub">Services shared across locations are split evenly between them.</p>'+bars(byLoc,function(){return 'var(--leaf)';})+'</div>'
    +'</section>';
@@ -296,7 +301,7 @@ function render(){
       lanes[qi].push({t:x,html:'<div class="ev '+(p[0]==='notice'?'notice':'')+(dd<=30?' soon':'')+'"><b>'+esc(i.vendor||i.name)+'</b><span class="when">'+p[2]+' '+fmtD(x)+(dd<=90?' · '+dd+' days':'')+'</span></div>'});
     });
   });
-  h+='<section class="card" style="margin-bottom:16px"><h2>Renewals and deadlines</h2><p class="sub">When each contract renews, and the last day to give notice if you want to change or cancel. Lumina tracks these for services sourced through Lumina.</p>'
+  h+='<section class="card" id="timeline" style="margin-bottom:16px"><h2>Renewals and deadlines</h2><p class="sub">When each contract renews, and the last day to give notice if you want to change or cancel. Lumina tracks these for services sourced through Lumina.</p>'
    +'<div class="tl"><div class="axis">'+cols.map(function(c,ix){return '<div class="q'+(ix===0?' now':'')+'">'+c+(ix===0?' · now':'')+'</div>';}).join('')+'</div>'
    +'<div class="lanes">'+lanes.map(function(l,ix){l.sort(function(a,b){return a.t-b.t;});return '<div class="lane" data-q="'+cols[ix]+'">'+(l.map(function(e){return e.html;}).join('')||'')+'</div>';}).join('')+'</div></div>'
    +'<div class="legend"><span><i style="background:var(--sun)"></i>Cancel-by date</span><span><i style="background:var(--leaf)"></i>Renewal date</span><span><i style="background:var(--clay)"></i>Within 30 days</span></div></section>';
@@ -320,8 +325,8 @@ function render(){
    +'<div class="tools"><input type="search" id="q" placeholder="Search vendors and services" value="'+esc(state.q)+'" aria-label="Search">'
    +'<select id="cat" aria-label="Category"><option value="">All categories</option>'+cats.map(function(c){return '<option'+(state.cat===c?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>'
    +'<label><input type="checkbox" id="ret"'+(state.showRetired?' checked':'')+'> Show retired</label>'
-   +(state.stage?'<button type="button" class="chip" id="clr">'+esc(STAGES.filter(function(s){return s.k===state.stage;})[0].label)+' only ✕</button>':'')+'</div>'
-   +'<div class="scroll"><table class="tbl"><thead><tr><th>Service</th><th class="hide-sm">Category</th><th>Status</th><th class="r">Monthly</th><th class="hide-sm">Term</th><th>Renews</th><th class="hide-sm">Cancel by</th></tr></thead><tbody id="rows"></tbody></table></div>'
+   +(state.stage||state.special?'<button type="button" class="chip" id="clr">'+esc(filterLabel())+' ✕</button>':'')+'</div>'
+   +(state.stage==='sourcing'&&requests?'<p class="sub" style="margin:-4px 0 12px">You also have '+requests+' open sourcing request'+(requests>1?'s':'')+'. <a data-go="/requests" style="color:var(--accent);font-weight:600;cursor:pointer">View your requests</a></p>':'')+'<div class="scroll"><table class="tbl"><thead><tr><th>Service</th><th class="hide-sm">Category</th><th>Status</th><th class="r">Monthly</th><th class="hide-sm">Term</th><th>Renews</th><th class="hide-sm">Cancel by</th></tr></thead><tbody id="rows"></tbody></table></div>'
    +'<div class="tfoot"><span id="tot"></span><span>Need a change? <a data-go="/requests/new?type=vendor">Send a request</a></span></div></section>';
 
   h+='<p class="note">This page is view-only. Lumina updates it as vendors, contracts and plans change. Questions? <a data-go="/requests/new?type=support">Send a request</a> or <a data-go="/meetings/schedulers">book a call</a>.</p>';
@@ -329,15 +334,35 @@ function render(){
   document.getElementById('app').innerHTML=h;
   rows(items);
 
-  document.querySelectorAll('.stage').forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-stage'); state.stage=state.stage===k?null:k; render(); var v=document.getElementById('vendors'); v&&v.scrollIntoView({behavior:'smooth',block:'start'});});});
+  document.querySelectorAll('.stage').forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-stage'); state.special=null; state.stage=state.stage===k?null:k; render(); var v=document.getElementById('vendors'); v&&v.scrollIntoView({behavior:'smooth',block:'start'});});});
   var q=document.getElementById('q'); q.addEventListener('input',function(){state.q=q.value; rows(items);});
   document.getElementById('cat').addEventListener('change',function(e){state.cat=e.target.value; rows(items);});
   document.getElementById('ret').addEventListener('change',function(e){state.showRetired=e.target.checked; rows(items);});
-  var clr=document.getElementById('clr'); clr&&clr.addEventListener('click',function(){state.stage=null; render();});
+  var clr=document.getElementById('clr'); clr&&clr.addEventListener('click',function(){state.stage=null; state.special=null; render();});
+  document.querySelectorAll('[data-kpi]').forEach(function(b){b.addEventListener('click',function(){kpiGo(b.getAttribute('data-kpi'));});});
   resize();
 }
 
-function kpi(l,v,s,warn){ return '<div class="kpi'+(warn?' warn':'')+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+esc(s||'')+'</div></div>'; }
+function filterLabel(){
+  if(state.special==='lumina') return 'Sourced by Lumina';
+  if(state.special==='due90') return 'Deadlines in 90 days';
+  var st=STAGES.filter(function(s){return s.k===state.stage;})[0]; return st?st.label+' only':'';
+}
+function jump(id){
+  var el=document.getElementById(id); if(!el) return;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+function kpiGo(k){
+  if(k==='spend'){ jump('spend'); return; }
+  state.stage=null; state.special=null;
+  if(k==='active') state.stage='active';
+  if(k==='sourcing') state.stage='sourcing';
+  if(k==='lumina') state.special='lumina';
+  if(k==='due90') state.special='due90';
+  render(); jump('vendors');
+}
+function kpi(l,v,s,warn,act,cta){ return '<button type="button" class="kpi'+(warn?' warn':'')+'" data-kpi="'+act+'" aria-label="'+esc(l)+': '+esc(cta)+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+esc(s||'')+'</div><span class="go">'+esc(cta)+' →</span></button>'; }
 function chip(k){ return '<span class="chip"><i style="background:'+STATUS_COLOR[k]+'"></i>'+STATUS_LABEL[k]+'</span>'; }
 function bars(map,color){
   var keys=Object.keys(map).filter(function(k){return map[k]>0;}).sort(function(a,b){return map[b]-map[a];});
@@ -359,6 +384,8 @@ function rows(items){
   var list=items.filter(function(i){
     if(!state.showRetired&&i.kind==='retired') return false;
     if(state.stage&&i.kind!==state.stage) return false;
+    if(state.special==='lumina'&&!(i.lumina&&i.kind!=='retired')) return false;
+    if(state.special==='due90'){ var x=[i.notice,i.renew].map(days).filter(function(n){return n!=null&&n>=0&&n<=90;}); if(!x.length||!(i.kind==='active'||i.kind==='implementing')) return false; }
     if(state.cat&&i.cat!==state.cat) return false;
     if(q&&(i.name+' '+i.vendor+' '+i.cat+' '+i.locs).toLowerCase().indexOf(q)===-1) return false;
     return true;
