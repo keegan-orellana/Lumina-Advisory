@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help Center article tracker</title>
+<meta name="claude:search" content="A tracker for every Lumina Help Center article and article idea. Each row shows the category, status, owner, last updated and next review dates, helpful and not helpful votes, and links to the article. Team members change status, owner, review date and notes in place, and add new ideas. Works like a content inventory or editorial calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EF,#10201A);--card:light-dark(#fff,#17543A);--ink:light-dark(#10201A,#E8E5DE);--mut:light-dark(#55615B,#B7C2BB);--line:light-dark(#E2DED4,rgba(232,229,222,.16));--acc:light-dark(#17543A,#E8C040);--band:#17543A;--sun:#E8C040;--warn:light-dark(#8B2020,#F2A3A3);--soft:light-dark(#EFEBE2,rgba(255,255,255,.07))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+a{color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;position:relative;overflow:hidden;padding:36px 0 30px}
+header::before{content:"";position:absolute;right:-8%;top:-60%;width:620px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,192,64,.45),rgba(232,192,64,0) 65%);pointer-events:none}
+header .wrap{position:relative}
+header h1{font-size:clamp(30px,4vw,44px)}
+header p{margin:8px 0 22px;color:#DCE8E1;max-width:720px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px 16px}
+.kpi b{display:block;font:600 30px "Space Grotesk",sans-serif;color:#fff}
+.kpi span{font-size:13px;color:#DCE8E1}
+.kpi.alert b{color:var(--sun)}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Help Center article tracker</h1>
+    <p>Every live article and idea in one place. Change status, owner, review dates and notes right in the table. Helpful votes come in live from the Help Center feedback log.</p>
+    <div class="kpis" id="kpis">
+      <div class="kpi"><b id="k-live">–</b><span>Live articles</span></div>
+      <div class="kpi"><b id="k-pipe">–</b><span>Ideas, drafting or ready</span></div>
+      <div class="kpi alert"><b id="k-attn">–</b><span>Need attention</span></div>
+      <div class="kpi"><b id="k-help">–</b><span>Marked helpful</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 0 12px}
+.bar input,.bar select{height:44px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px;font-size:15px}
+.bar input{flex:1 1 220px}
+.pill{height:44px;border:0;border-radius:999px;padding:0 20px;font-weight:600;cursor:pointer;background:var(--acc);color:light-dark(#fff,#0F2E23)}
+.ghost{background:transparent;border:2px solid var(--acc);color:var(--acc)}
+.note{font-size:13px;color:var(--mut);margin:0 0 10px}
+.note.warn{color:var(--warn)}
+</style>
+<div class="wrap">
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search titles, owners, notes" aria-label="Search">
+    <select id="f-status" aria-label="Filter by status"><option value="">All statuses</option></select>
+    <select id="f-cat" aria-label="Filter by category"><option value="">All categories</option></select>
+    <select id="f-flag" aria-label="Filter by flag"><option value="">Everything</option><option value="attn">Needs attention</option></select>
+    <button class="pill" id="add" type="button">Add an idea</button>
+  </div>
+  <p class="note" id="state">Loading the tracker…</p>
+  <p class="note" id="votes-state"></p>
+</div>
+
+<style>
+.tbl{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(16,32,26,.05),0 10px 30px rgba(16,32,26,.06);overflow:hidden;margin-bottom:28px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font:600 12px "Space Grotesk",sans-serif;color:var(--mut);padding:12px 10px;border-bottom:1px solid var(--line);background:var(--soft)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+tr:last-child td{border-bottom:0}
+td .t{font-weight:600}
+td .sub{font-size:12px;color:var(--mut)}
+td select,td input,td textarea{width:100%;min-height:36px;border:1px solid var(--line);background:transparent;border-radius:10px;padding:6px 8px;font-size:14px}
+td textarea{min-height:36px;resize:vertical}
+.st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.flag{display:block;margin-top:4px;font-size:12px;color:var(--warn);font-weight:600}
+.votes b{font:600 15px "Space Grotesk",sans-serif}
+.links a{display:block;font-size:13px}
+.del{border:0;background:none;color:var(--warn);font-size:12px;cursor:pointer;padding:4px 0}
+@media(max-width:900px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 14px;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<div class="wrap">
+  <div class="tbl">
+    <table class="stack" id="tbl">
+      <thead><tr><th>Article</th><th>Category</th><th>Topic type</th><th>Status</th><th>Owner</th><th>Last updated</th><th>Next review</th><th>Votes</th><th>Notes</th><th>Links</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+dialog{border:0;border-radius:22px;padding:24px;max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(16,32,26,.5)}
+dialog h2{font-size:24px;margin-bottom:12px}
+dialog label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+dialog input,dialog select,dialog textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;font-size:16px}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.how{padding:0 0 40px;color:var(--mut);font-size:14px}
+.how h2{font-size:22px;color:var(--ink);margin-bottom:8px}
+.how li{margin-bottom:4px}
+</style>
+<dialog id="dlg">
+  <form id="addf" method="dialog">
+    <h2>Add an article idea</h2>
+    <label for="a-title">Working title</label><input id="a-title" required>
+    <label for="a-cat">Category</label><select id="a-cat"></select>
+    <label for="a-type">Topic type</label><select id="a-type"></select>
+    <label for="a-owner">Owner</label><input id="a-owner">
+    <label for="a-notes">Notes</label><textarea id="a-notes" rows="3"></textarea>
+    <div class="row"><button class="pill ghost" type="button" id="a-cancel">Cancel</button><button class="pill" type="submit">Add idea</button></div>
+  </form>
+</dialog>
+
+<div class="wrap how">
+  <h2>How this tracker works</h2>
+  <ul>
+    <li><b>Statuses:</b> Idea, Drafting, Ready, Live, Needs update, Retired.</li>
+    <li><b>Needs attention</b> flags a row when its review date has passed, when it has more "not helpful" than "helpful" votes (2 or more no's), or when a live article has not been updated in 6 months.</li>
+    <li><b>New live articles</b> are added here automatically each time the Help Center is updated through Claude. Ideas you add here stay until you change or remove them.</li>
+    <li><b>Votes</b> are read from the "Lumina Help Center Feedback Log" Google Sheet with your own Google connection, so each person viewing needs Google Sheets connected in Claude.</li>
+  </ul>
+</div>
+
+<script>
+{
+const STATUSES=['Idea','Drafting','Ready','Live','Needs update','Retired'];
+const STCOL={'Idea':['#EFEBE2','#55615B'],'Drafting':['#FBF3D5','#7A5B00'],'Ready':['#E1EEDF','#2F5E24'],'Live':['#17543A','#fff'],'Needs update':['#F7E3E3','#8B2020'],'Retired':['#E2DED4','#55615B']};
+const TYPES=['How-to','Explainer','Policy & process','FAQ','Best practice'];
+const CATS=['Getting started','Working with Lumina','Tool guides','The Tech Wheel','AI and data security'];
+const DEF_TYPE={'Getting started':'How-to','Working with Lumina':'Policy & process','Tool guides':'How-to','The Tech Wheel':'Explainer','AI and data security':'Best practice'};
+const SHEET='11DSlz1eBiPBGSYWwiFWN171t8wZupnmugNnSJd8PF84';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=d=>{if(!d)return '';const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const ago=d=>{if(!d)return 0;const[y,m,dd]=d.split('-').map(Number);return (Date.now()-new Date(y,m-1,dd))/864e5};
+let rows=[], votes={}, db=null, votesOk=false;
+
+for(const s of STATUSES) $('f-status').insertAdjacentHTML('beforeend',`<option>${s}</option>`);
+for(const c of CATS){ $('f-cat').insertAdjacentHTML('beforeend',`<option>${c}</option>`); $('a-cat').insertAdjacentHTML('beforeend',`<option>${c}</option>`); }
+for(const t of TYPES) $('a-type').insertAdjacentHTML('beforeend',`<option>${t}</option>`);
+
+function flags(r){
+  const f=[], v=votes[r.id]||{y:0,n:0};
+  if(r.status==='Retired') return f;
+  if(r.nextReview && r.nextReview<=today()) f.push('Review due');
+  if(v.n>=2 && v.n>v.y) f.push('More not helpful than helpful');
+  if(r.status==='Live' && ago(r.updated)>182) f.push('Not updated in 6 months');
+  if(r.status==='Needs update') f.push('Marked needs update');
+  return f;
+}
+function opt(list,val){return list.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}
+
+function render(){
+  const q=$('q').value.toLowerCase(), fs=$('f-status').value, fc=$('f-cat').value, ff=$('f-flag').value;
+  const list=rows.filter(r=>(!fs||r.status===fs)&&(!fc||r.category===fc)&&(!ff||flags(r).length)&&(!q||[r.title,r.owner,r.notes,r.group].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>STATUSES.indexOf(a.status)-STATUSES.indexOf(b.status)||CATS.indexOf(a.category)-CATS.indexOf(b.category)||String(a.title).localeCompare(b.title));
+  $('rows').innerHTML=list.map(r=>{
+    const v=votes[r.id]||{y:0,n:0}, fl=flags(r), c=STCOL[r.status]||STCOL.Idea;
+    const tot=v.y+v.n;
+    return `<tr data-id="${esc(r.id)}">
+<td><div class="t">${esc(r.title)}</div>${r.group?`<div class="sub">${esc(r.group)}</div>`:''}${fl.map(x=>`<span class="flag">${esc(x)}</span>`).join('')}</td>
+<td>${esc(r.category)}</td>
+<td><select data-f="topicType" aria-label="Topic type">${opt(TYPES,r.topicType||DEF_TYPE[r.category]||'How-to')}</select></td>
+<td><span class="st" style="background:${c[0]};color:${c[1]}">${esc(r.status)}</span><select data-f="status" aria-label="Status">${opt(STATUSES,r.status)}</select></td>
+<td><input data-f="owner" value="${esc(r.owner||'')}" placeholder="Unassigned" aria-label="Owner"></td>
+<td>${r.updated?esc(fmt(r.updated)):'<span class="sub">Not published</span>'}</td>
+<td><input type="date" data-f="nextReview" value="${esc(r.nextReview||'')}" aria-label="Next review"></td>
+<td class="votes">${votesOk?(tot?`<b>${v.y}</b> yes · <b>${v.n}</b> no<div class="sub">${Math.round(v.y/tot*100)}% helpful</div>`:'<span class="sub">No votes yet</span>'):'<span class="sub">Not loaded</span>'}${v.c?`<div class="sub">${v.c} comment${v.c>1?'s':''}</div>`:''}</td>
+<td><textarea data-f="notes" rows="1" aria-label="Notes">${esc(r.notes||'')}</textarea>${r.source==='manual'?'<button class="del" type="button" data-del>Remove idea</button>':''}</td>
+<td class="links">${/^https:\/\//.test(r.portalLink||'')?`<a href="${esc(r.portalLink)}" target="_blank" rel="noopener">In portal</a>`:''}${/^https:\/\//.test(r.directLink||'')?`<a href="${esc(r.directLink)}" target="_blank" rel="noopener">Direct link</a>`:''}</td>
+</tr>`}).join('') || '<tr><td colspan="10" class="sub">Nothing matches these filters.</td></tr>';
+  const live=rows.filter(r=>r.status==='Live').length;
+  $('k-live').textContent=live;
+  $('k-pipe').textContent=rows.filter(r=>['Idea','Drafting','Ready'].includes(r.status)).length;
+  $('k-attn').textContent=rows.filter(r=>flags(r).length).length;
+  let y=0,n=0; for(const k in votes){y+=votes[k].y;n+=votes[k].n}
+  $('k-help').textContent=votesOk?(y+n?Math.round(y/(y+n)*100)+'%':'No votes'):'–';
+}
+
+async function save(id,patch){
+  const r=rows.find(x=>x.id===id); if(!r||!db) return;
+  Object.assign(r,patch,{editedAt:new Date().toISOString()});
+  try{ await db.doc('articles/'+id).set(Object.assign({},r)); $('state').textContent='Saved.'; }
+  catch(e){ $('state').textContent='Could not save that change. Check your access to this page and try again.'; $('state').className='note warn'; }
+  render();
+}
+$('rows').addEventListener('change',e=>{
+  const el=e.target.closest('[data-f]'); if(!el) return;
+  const id=el.closest('tr').dataset.id, f=el.dataset.f, val=el.value;
+  const patch={[f]:val};
+  if(f==='status'&&val==='Live'){const r=rows.find(x=>x.id===id); if(r&&!r.updated) patch.updated=today();}
+  save(id,patch);
+});
+$('rows').addEventListener('click',async e=>{
+  if(!e.target.closest('[data-del]')) return;
+  const id=e.target.closest('tr').dataset.id;
+  try{ await db.doc('articles/'+id).delete(); rows=rows.filter(r=>r.id!==id); render(); }catch(_){ $('state').textContent='Could not remove that idea.'; }
+});
+for(const id of ['q','f-status','f-cat','f-flag']) $(id).addEventListener('input',render);
+$('add').addEventListener('click',()=>{ $('addf').reset(); $('dlg').showModal(); $('a-title').focus(); });
+$('a-cancel').addEventListener('click',()=>$('dlg').close());
+$('addf').addEventListener('submit',async e=>{
+  e.preventDefault(); const title=$('a-title').value.trim(); if(!title||!db) return;
+  const id='idea-'+title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)+'-'+Date.now().toString(36);
+  const r={id,title,category:$('a-cat').value,group:'',topicType:$('a-type').value,status:'Idea',owner:$('a-owner').value.trim(),notes:$('a-notes').value.trim(),updated:'',nextReview:'',portalLink:'',directLink:'',source:'manual',editedAt:new Date().toISOString()};
+  try{ await db.doc('articles/'+id).set(r); rows.push(r); $('dlg').close(); render(); }catch(_){ $('state').textContent='Could not add the idea.'; }
+});
+
+(async()=>{
+  const timer=setTimeout(()=>{ if(!rows.length) $('state').textContent='Still loading. If this stays, refresh the page.'; },10000);
+  db=await claude.use('db');
+  if(!db){ clearTimeout(timer); $('state').textContent='Sign in to Claude to see and edit the tracker.'; return; }
+  db.collection('articles').onSnapshot(snap=>{
+    clearTimeout(timer);
+    const focused=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#rows');
+    rows=snap.docs.map(d=>Object.assign({},d.data()));
+    $('state').textContent=rows.length?`${rows.length} articles and ideas.`:'No articles yet.';
+    if(!focused) render();
+  },()=>{ clearTimeout(timer); $('state').textContent='Could not load the tracker.'; });
+})();
+
+(async()=>{
+  const mcp=await claude.use('mcp');
+  if(!mcp){ $('votes-state').textContent='Votes are not loaded. Connect Google Sheets in Claude to see helpful and not helpful counts.'; render(); return; }
+  try{
+    mcp.watchTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:'Sheet1!A2:H'},ev=>{
+      if(ev.type!=='data'){ if(ev.type==='error'){ $('votes-state').textContent='Votes could not be loaded from the feedback log. Check that Google Sheets is connected in Claude.'; } return; }
+      const p=ev.result&&ev.result.payload; const vals=(p&&(p.values||(p.content&&p.content.values)))||[];
+      const v={};
+      for(const row of vals){ const kind=String(row[1]||''), id=String(row[2]||''), ans=String(row[4]||'').toLowerCase(); if(!id) continue;
+        v[id]=v[id]||{y:0,n:0,c:0};
+        if(kind==='vote'){ if(ans==='yes') v[id].y++; else if(ans==='no') v[id].n++; }
+        else if(String(row[6]||'').trim()) v[id].c++; }
+      votes=v; votesOk=true;
+      $('votes-state').textContent='Votes are live from the Help Center feedback log.';
+      render();
+    },{refetchInterval:120000});
+  }catch(_){ $('votes-state').textContent='Votes could not be loaded.'; }
+})();
+}
+</script>
+</body>
+</html>
