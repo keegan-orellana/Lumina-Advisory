@@ -17,6 +17,7 @@
  *  10. Contact card on Home (email, call or text, hours, replay the tour)
  *  11. Request guide on the Requests page (clickable, opens the chosen type)
  *  12. Call guide on the Book a Call page (what each call is for, book buttons)
+ *  13. Tech Stack data for the Tech Stack dashboard page (sent only to that page)
  *
  * IMPORTANT: Do NOT turn on "Use as landing page" until Keegan previews.
  *
@@ -950,10 +951,11 @@
           f.meetingsEnabled === false ? null : nextMeeting(portal)
         ]).then(function (res) {
           var waiting = res[0], tickets = res[1];
-          var projects = res[2].filter(portal.tasks.visible);
           var allTasks = res[3];
           var typeName = {};
           res[4].forEach(function (t) { typeName[t.id] = t.name; });
+          // The Tech Stack project is a vendor inventory, not active work, so it is left out here.
+          var projects = res[2].filter(portal.tasks.visible).filter(function (p) { return typeName[p.projectTypeId] !== 'Tech Stack'; });
           var meeting = res[6];
           var total = waiting.length + tickets.length;
           var name = (portal.user().firstName || '').trim() || 'there';
@@ -1715,7 +1717,7 @@
     // Portal paths the Help Center may open (its "Submit a request" link and similar).
     // Embedded pages (Help Center, What We Can Source) may also pass ?type= / ?book=
     // and ask for a Help Center article, which is opened once the Help Center loads.
-    var HELP_PATHS = /^\/(requests(\/new)?|meetings\/(schedulers|booked)|projects|invoices|agreements|welcome|pages\/[a-z0-9-]+)(\?(type|book)=[a-z]+)?$/;
+    var HELP_PATHS = /^\/(requests(\/new)?|meetings\/(schedulers|booked)|projects(\/[a-f0-9]{24}(\?v=tasks)?)?|invoices|agreements|welcome|pages\/[a-z0-9-]+)(\?(type|book)=[a-z]+)?$/;
     var pendingArticle = null;
     function openArticle() {
       if (!pendingArticle) return;
@@ -2167,4 +2169,97 @@
       var g = document.querySelector('.scheduler-grid[data-mp-hidden]'); if (g) g.removeAttribute('data-mp-hidden');
     };
   }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
+})();
+
+
+
+/* --------------------------------------------------------------------------
+ * 13. TECH STACK DATA — feeds the Tech Stack dashboard page
+ *
+ * The dashboard (an embedded page from GitHub Pages) holds no client data.
+ * When it loads inside the portal it asks for data; this snippet reads the
+ * signed-in client's own "Tech Stack" project (and open Vendor / Procurement
+ * requests) from Moxie, and sends it only to that page's frame. Nothing is
+ * stored outside Moxie. Needs section 1 (Core) above it.
+ * -------------------------------------------------------------------------- */
+(function () {
+  var ORIGIN = 'https://keegan-orellana.github.io';
+  var PAGE = ORIGIN + '/Lumina-Advisory/tech-stack';
+  var TYPE_NAME = 'Tech Stack';
+
+  if (!window.MoxiePortal) return;
+  window.MoxiePortal.ready(function (portal) {
+    var live = true;
+
+    function kind(label) {
+      var l = String(label || '').toLowerCase();
+      if (/retire|cancel/.test(l)) return 'retired';
+      if (/plan/.test(l)) return 'planned';
+      if (/sourc/.test(l)) return 'sourcing';
+      if (/implement|setup|onboard/.test(l)) return 'implementing';
+      return 'active';
+    }
+    function plain(md) {
+      return String(md || '').replace(/<[^>]+>/g, ' ').replace(/[*_#>`\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    }
+
+    function collect() {
+      var f = portal.features();
+      if (!f.projectsEnabled) return Promise.resolve({ items: [], requests: 0, projects: [] });
+      return Promise.all([portal.data.projects(), portal.data.projectTypes()]).then(function (res) {
+        var type = res[1].filter(function (t) { return t.name === TYPE_NAME; })[0];
+        if (!type) return { items: [], requests: 0, projects: [] };
+        var projects = res[0].filter(function (p) { return p.projectTypeId === type.id && portal.tasks.visible(p); });
+        var ids = {}; projects.forEach(function (p) { ids[p.id] = p; });
+        var status = {}; (type.statusList || []).forEach(function (s) { status[s.id] = s; });
+        return portal.api('/deliverables?projectTypeId=' + encodeURIComponent(type.id)).then(function (list) {
+          var items = list.filter(function (t) { return ids[t.projectId] && !t.archived && !t.isDeleted && !t.parentTaskId; }).map(function (t) {
+            var st = status[t.statusId] || {};
+            var fields = {};
+            (t.customValues || []).forEach(function (v) { if (v && v.mappingKey) fields[v.mappingKey] = v.value; });
+            return {
+              id: t.id, projectId: t.projectId, name: t.name, notes: plain(t.description),
+              status: st.label || '', kind: kind(st.label), color: st.hexColor || '', fields: fields
+            };
+          });
+          return portal.data.tickets().then(function (tickets) {
+            return portal.data.ticketSettings().then(function (types) {
+              var vendorTypes = {};
+              (types || []).forEach(function (x) { if (/vendor|procure|sourc/i.test(x.name || x.type || x.label || '')) vendorTypes[String(x.id)] = true; });
+              var open = (tickets || []).filter(function (t) { return vendorTypes[String(t.type)] || /vendor|procure/i.test(t.typeName || ''); });
+              return { items: items, requests: open.length, projects: projects.map(function (p) { return { id: p.id, name: p.name }; }) };
+            }, function () { return { items: items, requests: 0, projects: [] }; });
+          }, function () { return { items: items, requests: 0, projects: [] }; });
+        });
+      });
+    }
+
+    function send(frame) {
+      collect().then(function (data) {
+        if (!live) return;
+        var ctx = portal.store.state.clientPortalContext || {};
+        var c = ctx.client || {};
+        data.client = String(c.name || c.clientName || '').slice(0, 80);
+        data.currency = c.currency || 'USD';
+        data.generated = new Date().toISOString();
+        try { frame.postMessage({ type: 'lumina-techstack', data: data }, ORIGIN); } catch (e) {}
+      }, function () {
+        try { frame.postMessage({ type: 'lumina-techstack', error: true }, ORIGIN); } catch (e) {}
+      });
+    }
+
+    function onMessage(e) {
+      if (e.origin !== ORIGIN || !e.data || e.data.type !== 'lumina-techstack-ready') return;
+      // Only answer the Tech Stack page's own frame on this portal page.
+      var frames = document.querySelectorAll('iframe');
+      for (var i = 0; i < frames.length; i++) {
+        if ((frames[i].src || '').indexOf(PAGE) === 0 && frames[i].contentWindow === e.source) {
+          if (e.data.refresh) portal.data.refresh();
+          send(e.source);
+        }
+      }
+    }
+    window.addEventListener('message', onMessage);
+    return function () { live = false; window.removeEventListener('message', onMessage); };
+  });
 })();

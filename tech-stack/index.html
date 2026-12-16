@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Your Tech Stack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<!--
+  Lumina Advisory: Tech Stack dashboard.
+  This page holds NO client data. Inside the client portal, the portal code reads the
+  signed-in client's own Tech Stack project from Moxie and sends it to this frame.
+  Opened on its own (outside the portal), it shows clearly labeled sample data.
+-->
+<style>
+:root{--ever:#17543A;--deep:#0F2E23;--ink:#10201A;--stone:#E8E5DE;--soft:#F6F4EF;--gold:#C8A028;--sun:#E8C040;--leaf:#4A7A3A;--clay:#8B2020;
+  --bg:var(--soft);--card:#fff;--line:#E2DED4;--mut:#55615B;--text:var(--ink);--chip:#EEF3EF;--track:#ECE8DF;--head:var(--ever);--accent:var(--ever)}
+html.dark{color-scheme:dark;--bg:#10201A;--card:#17302A;--line:rgba(232,229,222,.14);--mut:#B4C0B9;--text:#E8E5DE;--chip:rgba(255,255,255,.08);--track:rgba(255,255,255,.1);--head:#E8E5DE;--accent:#E8C040}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.12}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px 48px}
+.num{font-family:"Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+
+/* Header band */
+.band{position:relative;overflow:hidden;background:var(--ever);color:#fff;border-radius:0 0 28px 28px;padding:30px 0 34px;margin-bottom:22px}
+.band::before{content:"";position:absolute;right:-6%;top:-60%;width:560px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,192,64,.45),rgba(232,192,64,0) 65%);pointer-events:none}
+.band .wrap{position:relative;padding-bottom:0;display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font:600 12px "Space Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--sun);margin-bottom:8px}
+.band h1{font-size:clamp(28px,4vw,40px);color:#fff}
+.band p{margin:8px 0 0;color:#DCE8E1;max-width:620px}
+.band .meta{font-size:13px;color:#BFD3C8;margin-top:10px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 18px;font:600 14px Inter,sans-serif;text-decoration:none;border:2px solid transparent;background:none}
+.pill.sun{background:var(--sun);color:var(--deep)}
+.pill.sun:hover{background:#F0CC55}
+.pill.line{border-color:rgba(255,255,255,.7);color:#fff}
+.pill.line:hover{background:rgba(255,255,255,.12)}
+.sample{display:none;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:rgba(232,192,64,.16);border:1px solid rgba(200,160,40,.45);font-size:14px}
+.sample.on{display:block}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 24px}
+.card h2{font-size:21px;color:var(--head)}
+.card .sub{color:var(--mut);font-size:13.5px;margin:4px 0 16px}
+.grid{display:grid;gap:16px}
+
+/* KPI tiles */
+.kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.kpi .l{font:600 11.5px "Space Grotesk",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.kpi .v{font:600 30px/1.1 "Space Grotesk",sans-serif;margin-top:8px;color:var(--head)}
+.kpi .s{font-size:12.5px;color:var(--mut);margin-top:4px}
+.kpi.warn{border-color:rgba(200,160,40,.6);box-shadow:inset 0 3px 0 var(--sun)}
+
+/* Lifecycle strip */
+.life{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.stage{position:relative;padding:16px 18px 16px 26px;border:0;background:none;text-align:left;color:var(--text);border-right:1px solid var(--line)}
+.stage:last-child{border-right:0}
+.stage:hover,.stage.on{background:var(--chip)}
+.stage .k{font:600 11.5px "Space Grotesk",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:8px}
+.stage .k i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stage .c{font:600 26px "Space Grotesk",sans-serif;margin-top:4px;color:var(--head)}
+.stage .d{font-size:12.5px;color:var(--mut)}
+
+/* Two-column charts */
+.two{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);margin-bottom:16px}
+.bars{display:grid;gap:12px}
+.bar .top{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:5px}
+.bar .top b{font-weight:600}
+.bar .top>span{white-space:nowrap}
+.bar .track{height:10px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar .fill{height:100%;border-radius:99px}
+.empty{color:var(--mut);font-size:14px;padding:10px 0}
+
+/* Timeline */
+.tl{position:relative;margin-top:8px}
+.tl .axis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
+.tl .q{padding:8px 10px 0;font:600 12px "Space Grotesk",sans-serif;color:var(--mut);border-left:1px dashed var(--line)}
+.tl .q:first-child{border-left:0}
+.tl .q.now{color:var(--accent)}
+.lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.lane{padding:10px 8px 6px;border-left:1px dashed var(--line);display:grid;gap:8px;align-content:start;min-height:70px}
+.lane:first-child{border-left:0}
+.ev{border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.35;background:var(--chip);border-left:4px solid var(--leaf)}
+.ev b{display:block;font-size:13px}
+.ev.notice{border-left-color:var(--sun)}
+.ev.soon{border-left-color:var(--clay)}
+.ev .when{color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mut);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* Roadmap */
+.road{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.col{background:var(--chip);border-radius:18px;padding:14px}
+.col h3{font-size:17px;color:var(--head);display:flex;justify-content:space-between;align-items:baseline}
+.col h3 small{font:600 12px "Space Grotesk",sans-serif;color:var(--mut)}
+.col .list{display:grid;gap:10px;margin-top:10px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.rc b{display:block;font-size:14px}
+.rc .m{font-size:12.5px;color:var(--mut);margin-top:2px}
+
+/* Chips */
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 10px;font:600 11.5px Inter,sans-serif;white-space:nowrap;background:var(--chip);color:var(--text)}
+.chip i{width:8px;height:8px;border-radius:50%}
+.chip.lumina{background:rgba(232,192,64,.22);color:#6B5200}
+html.dark .chip.lumina{color:#F0D37A}
+.chip.due{background:rgba(139,32,32,.12);color:var(--clay)}
+html.dark .chip.due{background:rgba(255,120,120,.14);color:#FFB4B4}
+.chip.notice{background:rgba(232,192,64,.2);color:#6B5200}
+html.dark .chip.notice{color:#F0D37A}
+
+/* Table */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input,.tools select{font:inherit;font-size:14px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.tools input{flex:1 1 220px}
+.tools label{font-size:13.5px;color:var(--mut);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font:600 11.5px "Space Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.row{cursor:pointer}
+.tbl tr.row:hover td{background:var(--chip)}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl .nm b{display:block}
+.tbl .nm span{font-size:12.5px;color:var(--mut)}
+.tbl tr.det td{background:var(--chip);padding:14px 16px}
+.det .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 18px;font-size:13.5px}
+.det .dg div span{display:block;font:600 11px "Space Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.det p{margin:10px 0 0;font-size:13.5px}
+.det a{color:var(--accent);font-weight:600}
+.tfoot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:13.5px;color:var(--mut)}
+.tfoot a{color:var(--accent);font-weight:600;cursor:pointer}
+.scroll{overflow-x:auto}
+
+.note{font-size:13px;color:var(--mut);text-align:center;margin-top:22px}
+.note a{color:var(--accent);font-weight:600;cursor:pointer}
+.loading{padding:60px 0;text-align:center;color:var(--mut)}
+
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .life{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage:nth-child(2){border-right:0}.stage:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .road{grid-template-columns:1fr}
+  .tl .axis,.lanes{grid-template-columns:1fr}
+  .tl .axis{display:none}
+  .lane{border-left:0;border-top:1px dashed var(--line)}
+  .lane::before{content:attr(data-q);font:600 12px "Space Grotesk",sans-serif;color:var(--mut)}
+  .hide-sm{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>
+(function(){
+  var root=document.documentElement, framed=window.parent!==window, told=false;
+  function set(d){ root.classList.toggle('dark',!!d); }
+  var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
+  if(!framed&&mq){ set(mq.matches); mq.addEventListener&&mq.addEventListener('change',function(e){ if(!told) set(e.matches); }); }
+  window.addEventListener('message',function(e){
+    if(e.origin!=='https://clients.theluminaadvisory.com'||!e.data||e.data.type!=='lumina-theme') return;
+    told=true; set(e.data.dark);
+  });
+})();
+</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow" id="who">Tech Stack</div>
+      <h1>Your technology, in one view</h1>
+      <p>Every service you pay for, what it costs, when contracts renew and what is coming next. Lumina keeps this up to date for you.</p>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="acts">
+      <a class="pill sun" href="#" data-go="/requests/new?type=vendor">Send a sourcing request</a>
+      <a class="pill line" href="#" data-go="/meetings/schedulers">Book a call</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="sample" id="sample"><b>Sample data.</b> This is a preview with made-up vendors. Inside your client portal, this page shows your own tech stack.</div>
+  <div id="app"><div class="loading">Loading your tech stack…</div></div>
+</main>
+
+<script>
+(function(){
+'use strict';
+var PORTAL='https://clients.theluminaadvisory.com';
+var framed=window.parent!==window;
+var CAT_COLORS={'Connectivity & Communications':'#17543A','Software & SaaS':'#4A7A3A','Cloud & Infrastructure':'#2F6F8F','Cybersecurity':'#8B2020','Managed Services':'#C8A028','Hardware & Logistics':'#7A5C3A','Energy':'#D98A1F','Artificial Intelligence':'#5B4B8A','Other':'#8A958F'};
+var STAGES=[
+  {k:'planned',label:'Plan',desc:'On the roadmap',color:'#9AA8A1'},
+  {k:'sourcing',label:'Source',desc:'Comparing options',color:'#2F6F8F'},
+  {k:'implementing',label:'Implement',desc:'Being set up',color:'#C8A028'},
+  {k:'active',label:'Run',desc:'Active services',color:'#17543A'}
+];
+var STATUS_LABEL={planned:'Planned',sourcing:'Being sourced',implementing:'Implementing',active:'Active',retired:'Retired'};
+var STATUS_COLOR={planned:'#9AA8A1',sourcing:'#2F6F8F',implementing:'#C8A028',active:'#4A7A3A',retired:'#8A958F'};
+
+var state={data:null,stage:null,showRetired:false,q:'',cat:'',open:{}};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function go(path){ if(framed){ try{ window.parent.postMessage({type:'lumina-go',path:path},PORTAL); }catch(_){} } else window.open(PORTAL+path,'_blank','noopener'); }
+document.addEventListener('click',function(e){
+  var a=e.target.closest('[data-go]'); if(!a) return;
+  e.preventDefault(); go(a.getAttribute('data-go'));
+});
+
+/* ---------- helpers ---------- */
+var TODAY=new Date(); TODAY.setHours(0,0,0,0);
+function d(s){ if(!s) return null; var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?new Date(+m[1],+m[2]-1,+m[3]):null; }
+function days(x){ return x?Math.round((x-TODAY)/864e5):null; }
+function fmtD(x){ return x?x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'—'; }
+var money=function(n){ return '$'+Math.round(n).toLocaleString('en-US'); };
+function num(v){ var n=Number(v); return isFinite(n)?n:0; }
+function qOf(x){ return {y:x.getFullYear(),q:Math.floor(x.getMonth()/3)}; }
+function qLabel(o){ return 'Q'+(o.q+1)+' '+o.y; }
+function qIndex(x){ var a=qOf(TODAY), b=qOf(x); return (b.y-a.y)*4+(b.q-a.q); }
+
+function norm(raw){
+  return (raw.items||[]).map(function(t){
+    var f=t.fields||{};
+    return {
+      id:t.id, projectId:t.projectId, name:t.name||'Untitled', notes:t.notes||'',
+      kind:t.kind||'active', status:t.status||STATUS_LABEL[t.kind]||'',
+      vendor:f.Vendor||'', cat:f.TechWheelCategory||'Other', lumina:f.SourcedThroughLumina==='Yes',
+      cost:num(f.MonthlyCost), term:f.ContractTerm||'', start:d(f.ContractStart), renew:d(f.RenewalDate),
+      notice:d(f.CancellationNoticeDate), locs:f.LocationsCovered||'', contact:f.AccountRepSupportContact||'',
+      file:f.ContractFile||'', seats:f.LicensesSeats, timing:f.RoadmapTiming||''
+    };
+  });
+}
+
+/* ---------- render ---------- */
+function render(){
+  var raw=state.data, items=norm(raw);
+  var live=items.filter(function(i){return i.kind==='active'||i.kind==='implementing';});
+  var spend=live.reduce(function(a,i){return a+i.cost;},0);
+  var luminaSpend=live.filter(function(i){return i.lumina;}).reduce(function(a,i){return a+i.cost;},0);
+  var luminaCount=items.filter(function(i){return i.lumina&&i.kind!=='retired';}).length;
+  var deadlines=live.map(function(i){var x=i.notice||i.renew; return x&&{i:i,date:x,days:days(x)};}).filter(function(o){return o&&o.days>=0&&o.days<=90;});
+  var sourcing=items.filter(function(i){return i.kind==='sourcing';}).length;
+  var requests=Math.max(raw.requests||0,0);
+  var counts={}; STAGES.forEach(function(s){counts[s.k]=items.filter(function(i){return i.kind===s.k;}).length;});
+
+  document.getElementById('who').textContent=raw.client?('Tech Stack · '+raw.client):'Tech Stack';
+  document.getElementById('meta').textContent=raw.generated?('Updated '+new Date(raw.generated).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'';
+
+  if(!items.length){
+    document.getElementById('app').innerHTML='<div class="card"><h2>Your tech stack is being set up</h2><p class="sub">Lumina is adding your current vendors and services from your onboarding. Once they are in, this page shows your monthly spend, renewal dates and roadmap.</p><a class="pill sun" href="#" data-go="/requests/new?type=vendor" style="margin-top:6px">Send a sourcing request</a></div>';
+    return;
+  }
+
+  var h='';
+  /* KPI tiles */
+  h+='<section class="grid kpis" aria-label="Summary">'
+   +kpi('Monthly tech spend','<span class="num">'+money(spend)+'</span>',money(spend*12)+' a year · active services')
+   +kpi('Active services','<span class="num">'+counts.active+'</span>',(counts.implementing?counts.implementing+' being set up':'All set up'))
+   +kpi('Sourced through Lumina','<span class="num">'+luminaCount+'</span>',spend?Math.round(luminaSpend/spend*100)+'% of monthly spend':'')
+   +kpi('Deadlines in 90 days','<span class="num">'+deadlines.length+'</span>',deadlines.length?'Renewal or cancel-by dates':'Nothing due soon',deadlines.length>0)
+   +kpi('Open sourcing','<span class="num">'+(sourcing+requests)+'</span>',requests?requests+' open request'+(requests>1?'s':''):'Comparing options')
+   +'</section>';
+
+  /* Lifecycle */
+  h+='<nav class="life" aria-label="Lifecycle">'+STAGES.map(function(s){
+    return '<button type="button" class="stage'+(state.stage===s.k?' on':'')+'" data-stage="'+s.k+'" aria-pressed="'+(state.stage===s.k)+'"><div class="k"><i style="background:'+s.color+'"></i>'+s.label+'</div><div class="c">'+counts[s.k]+'</div><div class="d">'+s.desc+'</div></button>';
+  }).join('')+'</nav>';
+
+  /* Spend charts */
+  var byCat={}; live.forEach(function(i){byCat[i.cat]=(byCat[i.cat]||0)+i.cost;});
+  var byLoc={}; live.forEach(function(i){
+    var parts=String(i.locs||'').split(/[,;\/]+/).map(function(x){return x.trim();}).filter(Boolean);
+    if(!parts.length||/^all/i.test(parts[0])){ byLoc['Shared (all locations)']=(byLoc['Shared (all locations)']||0)+i.cost; return; }
+    parts.forEach(function(p){ byLoc[p]=(byLoc[p]||0)+i.cost/parts.length; });
+  });
+  h+='<section class="grid two">'
+   +'<div class="card"><h2>Spend by category</h2><p class="sub">Monthly cost of active services, grouped by Tech Wheel category.</p>'+bars(byCat,function(k){return CAT_COLORS[k]||CAT_COLORS.Other;})+'</div>'
+   +'<div class="card"><h2>Spend by location</h2><p class="sub">Services shared across locations are split evenly between them.</p>'+bars(byLoc,function(){return 'var(--leaf)';})+'</div>'
+   +'</section>';
+
+  /* Timeline */
+  var cols=[0,1,2,3].map(function(n){var x=new Date(TODAY.getFullYear(),TODAY.getMonth()+n*3,1);return qLabel(qOf(x));}); cols.push('Later');
+  var lanes=[[],[],[],[],[]];
+  items.filter(function(i){return i.kind!=='retired';}).forEach(function(i){
+    [['notice',i.notice,'Cancel-by date'],['renew',i.renew,'Renews']].forEach(function(p){
+      var x=p[1]; if(!x) return; var dd=days(x); if(dd<0) return;
+      var qi=Math.min(qIndex(x),4); if(qi<0) return;
+      lanes[qi].push({t:x,html:'<div class="ev '+(p[0]==='notice'?'notice':'')+(dd<=30?' soon':'')+'"><b>'+esc(i.vendor||i.name)+'</b><span class="when">'+p[2]+' '+fmtD(x)+(dd<=90?' · '+dd+' days':'')+'</span></div>'});
+    });
+  });
+  h+='<section class="card" style="margin-bottom:16px"><h2>Renewals and deadlines</h2><p class="sub">When each contract renews, and the last day to give notice if you want to change or cancel. Lumina tracks these for services sourced through Lumina.</p>'
+   +'<div class="tl"><div class="axis">'+cols.map(function(c,ix){return '<div class="q'+(ix===0?' now':'')+'">'+c+(ix===0?' · now':'')+'</div>';}).join('')+'</div>'
+   +'<div class="lanes">'+lanes.map(function(l,ix){l.sort(function(a,b){return a.t-b.t;});return '<div class="lane" data-q="'+cols[ix]+'">'+(l.map(function(e){return e.html;}).join('')||'')+'</div>';}).join('')+'</div></div>'
+   +'<div class="legend"><span><i style="background:var(--sun)"></i>Cancel-by date</span><span><i style="background:var(--leaf)"></i>Renewal date</span><span><i style="background:var(--clay)"></i>Within 30 days</span></div></section>';
+
+  /* Roadmap */
+  var road={Now:[],'Next quarter':[],Later:[]};
+  items.forEach(function(i){
+    if(i.kind==='retired'||i.kind==='active') return;
+    var t=i.timing||(i.kind==='planned'?'Later':'Now'); if(!road[t]) t='Later'; road[t].push(i);
+  });
+  h+='<section class="card" style="margin-bottom:16px"><h2>Technology roadmap</h2><p class="sub">What is planned, being sourced and being set up.</p><div class="grid road">'
+   +Object.keys(road).map(function(k){
+      return '<div class="col"><h3>'+k+'<small>'+road[k].length+'</small></h3><div class="list">'
+       +(road[k].map(function(i){return '<div class="rc"><b>'+esc(i.name)+'</b><div class="m">'+chip(i.kind)+' '+esc(i.cat)+'</div>'+(i.notes?'<div class="m">'+esc(i.notes)+'</div>':'')+'</div>';}).join('')||'<div class="empty">Nothing here yet.</div>')
+       +'</div></div>';
+   }).join('')+'</div></section>';
+
+  /* Table */
+  var cats=Object.keys(CAT_COLORS).filter(function(c){return items.some(function(i){return i.cat===c;});});
+  h+='<section class="card" id="vendors"><h2>Vendors and services</h2><p class="sub">Select a row for contacts, locations and contract details.</p>'
+   +'<div class="tools"><input type="search" id="q" placeholder="Search vendors and services" value="'+esc(state.q)+'" aria-label="Search">'
+   +'<select id="cat" aria-label="Category"><option value="">All categories</option>'+cats.map(function(c){return '<option'+(state.cat===c?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>'
+   +'<label><input type="checkbox" id="ret"'+(state.showRetired?' checked':'')+'> Show retired</label>'
+   +(state.stage?'<button type="button" class="chip" id="clr">'+esc(STAGES.filter(function(s){return s.k===state.stage;})[0].label)+' only ✕</button>':'')+'</div>'
+   +'<div class="scroll"><table class="tbl"><thead><tr><th>Service</th><th class="hide-sm">Category</th><th>Status</th><th class="r">Monthly</th><th class="hide-sm">Term</th><th>Renews</th><th class="hide-sm">Cancel by</th></tr></thead><tbody id="rows"></tbody></table></div>'
+   +'<div class="tfoot"><span id="tot"></span><span>Need a change? <a data-go="/requests/new?type=vendor">Send a request</a></span></div></section>';
+
+  h+='<p class="note">This page is view-only. Lumina updates it as vendors, contracts and plans change. Questions? <a data-go="/requests/new?type=support">Send a request</a> or <a data-go="/meetings/schedulers">book a call</a>.</p>';
+
+  document.getElementById('app').innerHTML=h;
+  rows(items);
+
+  document.querySelectorAll('.stage').forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-stage'); state.stage=state.stage===k?null:k; render(); var v=document.getElementById('vendors'); v&&v.scrollIntoView({behavior:'smooth',block:'start'});});});
+  var q=document.getElementById('q'); q.addEventListener('input',function(){state.q=q.value; rows(items);});
+  document.getElementById('cat').addEventListener('change',function(e){state.cat=e.target.value; rows(items);});
+  document.getElementById('ret').addEventListener('change',function(e){state.showRetired=e.target.checked; rows(items);});
+  var clr=document.getElementById('clr'); clr&&clr.addEventListener('click',function(){state.stage=null; render();});
+  resize();
+}
+
+function kpi(l,v,s,warn){ return '<div class="kpi'+(warn?' warn':'')+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+esc(s||'')+'</div></div>'; }
+function chip(k){ return '<span class="chip"><i style="background:'+STATUS_COLOR[k]+'"></i>'+STATUS_LABEL[k]+'</span>'; }
+function bars(map,color){
+  var keys=Object.keys(map).filter(function(k){return map[k]>0;}).sort(function(a,b){return map[b]-map[a];});
+  if(!keys.length) return '<div class="empty">No costs entered yet.</div>';
+  var max=map[keys[0]], total=keys.reduce(function(a,k){return a+map[k];},0);
+  return '<div class="bars">'+keys.map(function(k){
+    return '<div class="bar"><div class="top"><b>'+esc(k)+'</b><span class="num">'+money(map[k])+' <span style="color:var(--mut)">· '+Math.round(map[k]/total*100)+'%</span></span></div><div class="track"><div class="fill" style="width:'+Math.max(3,map[k]/max*100)+'%;background:'+color(k)+'"></div></div></div>';
+  }).join('')+'</div>';
+}
+function dueChip(x,label){
+  if(!x) return '—'; var dd=days(x);
+  var txt=fmtD(x);
+  if(dd!=null&&dd>=0&&dd<=30) return txt+'<br><span class="chip due">'+dd+' days</span>';
+  if(dd!=null&&dd>=0&&dd<=90) return txt+'<br><span class="chip notice">'+dd+' days</span>';
+  return txt;
+}
+function rows(items){
+  var q=state.q.trim().toLowerCase();
+  var list=items.filter(function(i){
+    if(!state.showRetired&&i.kind==='retired') return false;
+    if(state.stage&&i.kind!==state.stage) return false;
+    if(state.cat&&i.cat!==state.cat) return false;
+    if(q&&(i.name+' '+i.vendor+' '+i.cat+' '+i.locs).toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  });
+  var order={active:0,implementing:1,sourcing:2,planned:3,retired:4};
+  list.sort(function(a,b){return (order[a.kind]-order[b.kind])||(b.cost-a.cost)||a.name.localeCompare(b.name);});
+  var h=list.map(function(i){
+    var open=!!state.open[i.id];
+    var r='<tr class="row" data-id="'+esc(i.id)+'" tabindex="0" aria-expanded="'+open+'"><td class="nm"><b>'+esc(i.name)+'</b><span>'+esc(i.vendor||'')+(i.lumina?' <span class="chip lumina">Sourced by Lumina</span>':'')+'</span></td>'
+      +'<td class="hide-sm">'+esc(i.cat)+'</td><td>'+chip(i.kind)+'</td><td class="r num">'+(i.cost?money(i.cost):'—')+'</td>'
+      +'<td class="hide-sm">'+esc(i.term||'—')+'</td><td>'+(i.kind==='retired'?'—':dueChip(i.renew))+'</td><td class="hide-sm">'+(i.kind==='retired'?'—':dueChip(i.notice))+'</td></tr>';
+    if(open){
+      r+='<tr class="det"><td colspan="7"><div class="dg">'
+        +cell('Locations',i.locs)+cell('Licenses / seats',i.seats)+cell('Contract start',i.start&&fmtD(i.start))+cell('Contract term',i.term)
+        +cell('Renews',i.renew&&fmtD(i.renew))+cell('Cancel by',i.notice&&fmtD(i.notice))+cell('Account rep / support',i.contact)+cell('Annual cost',i.cost?money(i.cost*12):'')
+        +'</div>'+(i.notes?'<p>'+esc(i.notes)+'</p>':'')
+        +'<p>'+(i.file&&/^https?:\/\//i.test(i.file)?'<a href="'+esc(i.file)+'" target="_blank" rel="noopener">Open contract</a> · ':'')
+        +'<a href="#" data-go="/projects/'+esc(i.projectId)+'?v=tasks">View in your Tech Stack project</a></p></td></tr>';
+    }
+    return r;
+  }).join('');
+  var tb=document.getElementById('rows');
+  tb.innerHTML=h||'<tr><td colspan="7" class="empty">No vendors match.</td></tr>';
+  var sum=list.filter(function(i){return i.kind==='active'||i.kind==='implementing';}).reduce(function(a,i){return a+i.cost;},0);
+  document.getElementById('tot').innerHTML=list.length+' shown · <span class="num">'+money(sum)+'</span> a month for active services shown';
+  tb.querySelectorAll('tr.row').forEach(function(tr){
+    function t(){ var id=tr.getAttribute('data-id'); state.open[id]=!state.open[id]; rows(items); resize(); }
+    tr.addEventListener('click',function(e){ if(e.target.closest('a')) return; t(); });
+    tr.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); t(); } });
+  });
+}
+function cell(l,v){ return '<div><span>'+l+'</span>'+(v||v===0?esc(v):'—')+'</div>'; }
+
+/* Keep the portal frame tall enough (if the portal listens for it). */
+function resize(){ if(framed){ try{ window.parent.postMessage({type:'lumina-height',h:document.documentElement.scrollHeight},PORTAL); }catch(_){} } }
+
+/* ---------- data ---------- */
+function sample(){
+  var y=TODAY.getFullYear(), m=TODAY.getMonth();
+  function iso(dy,dm,dd){ var x=new Date(y+dy,m+dm,dd); return x.toISOString().slice(0,10); }
+  function T(id,name,kind,f,notes){ return {id:id,projectId:'',name:name,kind:kind,status:STATUS_LABEL[kind],fields:f,notes:notes||''}; }
+  return {client:'Sample Company',requests:1,generated:new Date().toISOString(),items:[
+    T('1','Google Workspace','active',{Vendor:'Google',TechWheelCategory:'Software & SaaS',SourcedThroughLumina:'Yes',MonthlyCost:336,ContractTerm:'Month to month',LicensesSeats:24,LocationsCovered:'All locations'},'Email, calendar and file storage.'),
+    T('2','Business fiber internet','active',{Vendor:'Comcast Business',TechWheelCategory:'Connectivity & Communications',SourcedThroughLumina:'Yes',MonthlyCost:289,ContractTerm:'36 months',RenewalDate:iso(1,3,1),CancellationNoticeDate:iso(1,0,1),LocationsCovered:'Downtown'}),
+    T('3','Business internet','active',{Vendor:'Spectrum Business',TechWheelCategory:'Connectivity & Communications',SourcedThroughLumina:'No',MonthlyCost:189,ContractTerm:'24 months',RenewalDate:iso(0,2,15),CancellationNoticeDate:iso(0,1,1),LocationsCovered:'Northside'}),
+    T('4','Cloud phone system','active',{Vendor:'RingCentral',TechWheelCategory:'Connectivity & Communications',SourcedThroughLumina:'Yes',MonthlyCost:480,ContractTerm:'36 months',RenewalDate:iso(0,6,30),CancellationNoticeDate:iso(0,4,1),LicensesSeats:20,LocationsCovered:'Downtown, Northside',AccountRepSupportContact:'Account rep: Jordan M.'}),
+    T('5','Managed IT help desk','active',{Vendor:'Northpoint Managed IT',TechWheelCategory:'Managed Services',SourcedThroughLumina:'No',MonthlyCost:1250,ContractTerm:'12 months',RenewalDate:iso(0,3,31),CancellationNoticeDate:iso(0,1,31),LocationsCovered:'Downtown, Northside'}),
+    T('6','Endpoint security','implementing',{Vendor:'CrowdStrike',TechWheelCategory:'Cybersecurity',SourcedThroughLumina:'Yes',MonthlyCost:160,ContractTerm:'12 months',RenewalDate:iso(1,0,1),CancellationNoticeDate:iso(0,11,1),LocationsCovered:'All locations',RoadmapTiming:'Now'},'Rolling out to all laptops this month.'),
+    T('7','Backup internet (5G failover)','sourcing',{TechWheelCategory:'Connectivity & Communications',SourcedThroughLumina:'Yes',LocationsCovered:'Downtown',RoadmapTiming:'Now'},'Comparing two wireless backup options.'),
+    T('8','AI assistant for the team','planned',{TechWheelCategory:'Artificial Intelligence',RoadmapTiming:'Next quarter'},'Pick a business AI tool that keeps company data private.'),
+    T('9','Laptop refresh','planned',{TechWheelCategory:'Hardware & Logistics',RoadmapTiming:'Later',LocationsCovered:'Northside'},'Replace 8 laptops that are 5+ years old.'),
+    T('10','Accounting software','active',{Vendor:'QuickBooks Online',TechWheelCategory:'Software & SaaS',SourcedThroughLumina:'No',MonthlyCost:90,ContractTerm:'Month to month',LocationsCovered:'All locations'})
+  ]};
+}
+
+function show(data){ state.data=data; render(); }
+
+if(framed){
+  var got=false;
+  window.addEventListener('message',function(e){
+    if(e.origin!==PORTAL||!e.data||e.data.type!=='lumina-techstack') return;
+    got=true;
+    if(e.data.error||!e.data.data){ document.getElementById('app').innerHTML='<div class="card"><h2>We could not load your tech stack</h2><p class="sub">Refresh the page. If it keeps happening, <a href="#" data-go="/requests/new?type=support">send a request</a>.</p></div>'; return; }
+    show(e.data.data);
+  });
+  function ask(n){ if(got) return; try{ window.parent.postMessage({type:'lumina-techstack-ready'},PORTAL); window.parent.postMessage({type:'lumina-frame-ready'},PORTAL); }catch(_){} if(n<10) setTimeout(function(){ask(n+1);},n<3?400:1500); else if(!got) document.getElementById('app').innerHTML='<div class="card"><h2>Open this page in your client portal</h2><p class="sub">Your tech stack loads after you sign in at clients.theluminaadvisory.com.</p></div>'; }
+  ask(0);
+}else{
+  document.getElementById('sample').classList.add('on');
+  show(sample());
+}
+window.addEventListener('resize',resize);
+})();
+</script>
+</body>
+</html>
