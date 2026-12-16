@@ -91,7 +91,7 @@ a{color:var(--ever)}
 /* How it works */
 .how{padding:64px 0}
 .how h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:28px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
 .step{background:#fff;border-radius:22px;padding:24px;counter-increment:s}
 .step::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--sun);color:var(--deep);font:600 17px "Space Grotesk",sans-serif;margin-bottom:14px}
 .step b{display:block;font-size:17px;margin-bottom:4px}
@@ -116,6 +116,21 @@ a{color:var(--ever)}
 }
 
 /* Dark mode */
+.how .sub{color:var(--mut);margin:-16px 0 24px;max-width:640px}
+.eng{margin:22px 0 0;padding:16px 20px;border-left:3px solid var(--sun);background:rgba(232,192,64,.1);border-radius:0 14px 14px 0;font-size:15px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.split .col{border-radius:22px;padding:24px;background:#fff;border:1px solid var(--line)}
+.split .col.free{border-top:4px solid #4A7A3A}
+.split .col.hours{border-top:4px solid var(--ever)}
+.split h3{font-family:Fraunces,Georgia,serif;font-size:20px;margin:0 0 8px}
+.split p{margin:0;color:var(--mut);font-size:15px}
+.fine{margin:18px 0 0;color:var(--mut);font-size:14px}
+html.dark .split .col{background:#17543A;border-color:rgba(232,229,222,.16)}
+html.dark .split .col.free{border-top-color:#8FBF7A}
+html.dark .split .col.hours{border-top-color:#E8C040}
+html.dark .eng{background:rgba(232,192,64,.12)}
+@media (max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.split,.steps{grid-template-columns:1fr}}
 html.dark{color-scheme:dark;--mut:#B7C2BB;--line:rgba(232,229,222,.16);--stone:rgba(255,255,255,.1)}
 html.dark body{background:#10201A;color:#E8E5DE}
 html.dark .hero{background:#0F2E23}
@@ -162,13 +177,13 @@ html.dark .node.on text{fill:#E8C040}
 <section class="hero">
   <div class="wrap">
     <div>
-      <div class="eyebrow">What Lumina can source</div>
-      <h1>Every part of your tech, in <em>one place</em></h1>
-      <p class="tag">Eight categories. One advisor looking after all of them.</p>
-      <p class="lede">Pick a category to see what it covers, the signs it is time to take a look, and how to start a request. Sourcing has no fee and never uses paid hours.</p>
+      <div class="eyebrow">Sourcing &amp; renewals</div>
+      <h1>Need something new? <em>Start here.</em></h1>
+      <p class="tag">One request. Lumina handles the shopping.</p>
+      <p class="lede">A new tool, a better internet plan, a contract coming up for renewal. Send a request and Lumina compares providers, joins the demos and negotiates the terms. You make the final call. Sourcing has no fee and never uses your paid hours.</p>
       <div class="actions">
-        <a class="pill sun" href="#explore">Explore the categories</a>
-        <a class="pill line" href="#" data-go="/requests/new?type=vendor">Start a vendor request</a>
+        <a class="pill sun" href="#" data-go="/requests/new?type=vendor">Send a sourcing request</a>
+        <a class="pill line" href="#explore">See what Lumina can source</a>
       </div>
     </div>
     <svg class="lantern" viewBox="0 0 300 300" aria-hidden="true">
@@ -190,8 +205,8 @@ html.dark .node.on text{fill:#E8C040}
 
 <section class="explore" id="explore">
   <div class="wrap">
-    <h2>It starts with one thing that bugs you</h2>
-    <p class="sub">Eight parts of your business run on tech. Pick the one that sounds familiar.</p>
+    <h2>What Lumina can source</h2>
+    <p class="sub">Eight parts of your business run on tech. Pick the one that sounds familiar to see what it covers and the signs it is time to take a look.</p>
     <div class="tabs" role="tablist" aria-label="Tech Wheel categories"></div>
     <div class="stage">
       <div class="wheel"><svg viewBox="0 0 440 440" role="group" aria-label="The Lumina Tech Wheel"></svg></div>
@@ -202,13 +217,29 @@ html.dark .node.on text{fill:#E8C040}
 
 <section class="how">
   <div class="wrap">
-    <h2>How sourcing through Lumina works</h2>
+    <h2>What happens after you send a request</h2>
+    <p class="sub">You are already set up, so there is no sales call. Lumina picks up from your request.</p>
     <div class="steps">
-      <div class="step"><b>Tell Lumina what you need</b><span>Open a Vendor / Procurement request with what you have today and what is not working.</span></div>
-      <div class="step"><b>Options are compared</b><span>Lumina checks what is available for you, shortlists the best fits and joins the demos.</span></div>
-      <div class="step"><b>Terms are negotiated</b><span>Lumina works the pricing and contract terms so you are not doing it alone.</span></div>
-      <div class="step"><b>The switch is handled</b><span>Lumina coordinates the move and keeps track of your renewal dates from then on.</span></div>
+      <div class="step"><b>Send a request</b><span>Open a Vendor / Procurement request. Share what you use today, what is not working, how many locations or people it covers, and when your current contract ends if you know.</span></div>
+      <div class="step"><b>Requirements</b><span>Lumina checks your needs against the tools you already have, so nothing new works against them. Some projects include a short call with a specialist engineer.</span></div>
+      <div class="step"><b>Shortlist and demos</b><span>Usually two or three providers that fit. Lumina joins every demo with you.</span></div>
+      <div class="step"><b>Negotiate and decide</b><span>Lumina reviews the contracts and negotiates pricing and terms. You choose.</span></div>
+      <div class="step"><b>Setup</b><span>Lumina project-manages implementation and onboarding with the provider you picked.</span></div>
+      <div class="step"><b>Renewals tracked</b><span>While your procurement agreement is active, Lumina keeps an eye on renewal dates for everything sourced through Lumina.</span></div>
     </div>
+    <p class="eng">Lumina works with dedicated solutions engineers who specialize in each area of the Tech Wheel, so the right questions get asked and the right providers get found.</p>
+
+    <div class="split">
+      <div class="col free">
+        <h3>No fee, no hours used</h3>
+        <p>Comparing providers, quotes, demos, negotiating, coordinating setup and tracking renewals for anything you choose to source.</p>
+      </div>
+      <div class="col hours">
+        <h3>Uses Per Diem or Retainer hours</h3>
+        <p>Deciding whether you need a tool at all, roadmaps, custom setup, configuration or training, and support after setup, like escalated tickets with a provider.</p>
+      </div>
+    </div>
+    <p class="fine">Sourcing runs under your procurement agreement. Not sure you have one? Mention it in your request and Lumina will send it over. Some options may be limited for locations in Canada.</p>
   </div>
 </section>
 
@@ -216,8 +247,8 @@ html.dark .node.on text{fill:#E8C040}
   <section class="band">
     <div class="in">
       <div>
-        <h2>Need something outside the wheel?</h2>
-        <p>Lumina works with a growing network of partners for needs beyond the eight categories.</p>
+        <h2>The Tech Wheel is where we start, not where we stop</h2>
+        <p>Lumina works with a growing network of partners for needs beyond the eight categories. If it is not listed, ask anyway.</p>
         <div class="chips"><span>Payment processing</span><span>Website design</span><span>Branded merchandise</span><span>Accounting and fractional finance</span><span>Marketing</span></div>
       </div>
       <div class="actions">
@@ -292,7 +323,7 @@ function render(c){
    + '<p class="line">'+esc(c.line)+'</p><p class="lede">'+esc(c.lede)+'</p>'
    + '<h3>What it covers</h3><div class="inc">' + c.inc.map(r=>'<div><b>'+esc(r[0])+'</b><span>'+esc(r[1])+'</span></div>').join('') + '</div>'
    + '<div class="cols"><div><h3>Signs it is time to take a look</h3><ul class="signs">' + c.signs.map(s=>'<li>'+esc(s)+'</li>').join('') + '</ul></div><div>' + prov + '</div></div>'
-   + '<div class="actions"><a class="pill ever" href="#" data-go="/requests/new?type=vendor">Start a vendor request</a><a class="pill ghost" href="#" data-help="'+c.art+'">Read the full guide</a></div></div>';
+   + '<div class="actions"><a class="pill ever" href="#" data-go="/requests/new?type=vendor">Send a sourcing request</a><a class="pill ghost" href="#" data-help="'+c.art+'">Read the full guide</a></div></div>';
 }
 function select(i, fromWheel){
   CATS.forEach((c, j) => { nodes[j].classList.toggle('on', i===j); tabs.children[j].setAttribute('aria-selected', i===j); });
