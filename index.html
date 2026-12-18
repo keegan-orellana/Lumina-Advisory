@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--ever:#17543A;--deep:#0F2E23;--ink:#10201A;--stone:#E8E5DE;--soft:#F6F4EF;--gold:#C8A028;--sun:#E8C040;--leaf:#4A7A3A;--clay:#8B2020;--line:#DDD8CC;--mut:#4F5D56}
+:root{--ever:#527D38;--deep:#1A3D27;--ink:#1A3D27;--stone:#E8E5DE;--soft:#F6F4EF;--gold:#8B9528;--sun:#FDC60A;--leaf:#527D38;--clay:#9D4A1E;--line:#DDD8CC;--mut:#4F5D56}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -21,23 +21,23 @@ a{color:var(--ever)}
 .pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:13px 24px;font:600 15px Inter,sans-serif;text-decoration:none;border:2px solid transparent;transition:transform .15s,background .15s,color .15s}
 .pill:hover{transform:translateY(-1px)}
 .pill.sun{background:var(--sun);color:var(--deep)}
-.pill.sun:hover{background:#F0CC55}
+.pill.sun:hover{background:#FFD43B}
 .pill.line{border-color:rgba(255,255,255,.75);color:#fff;background:transparent}
 .pill.line:hover{background:rgba(255,255,255,.12)}
 .pill.ever{background:var(--ever);color:#fff}
-.pill.ever:hover{background:#10402C}
+.pill.ever:hover{background:#1A3D27}
 .pill.ghost{border-color:var(--ever);color:var(--ever);background:transparent}
 .pill.ghost:hover{background:var(--ever);color:#fff}
 
 /* Hero */
 .hero{position:relative;overflow:hidden;background:var(--ever);color:#fff;padding:64px 0 72px}
-.hero::before{content:"";position:absolute;right:-8%;top:-30%;width:62vw;max-width:780px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,192,64,.55) 0%,rgba(232,192,64,.22) 32%,rgba(232,192,64,0) 68%);pointer-events:none}
+.hero::before{content:"";position:absolute;right:-8%;top:-30%;width:62vw;max-width:780px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(253,198,10,.55) 0%,rgba(253,198,10,.22) 32%,rgba(253,198,10,0) 68%);pointer-events:none}
 .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center}
 .eyebrow{font:600 13px "Space Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--sun);margin-bottom:14px}
 .hero h1{font-size:clamp(38px,5.6vw,68px);color:#fff}
 .hero h1 em{font-style:normal;color:var(--sun)}
 .hero .tag{font:600 clamp(18px,2vw,22px) Inter,sans-serif;margin:18px 0 10px}
-.hero p.lede{font-size:18px;color:#DCE8E1;max-width:560px;margin:0 0 28px}
+.hero p.lede{font-size:18px;color:#E2EBD9;max-width:560px;margin:0 0 28px}
 .actions{display:flex;gap:12px;flex-wrap:wrap}
 .lantern{justify-self:center;width:min(300px,70vw)}
 @keyframes glow{0%,100%{opacity:.85}50%{opacity:1}}
@@ -66,7 +66,7 @@ a{color:var(--ever)}
 .node:focus{outline:none}.node:focus-visible circle.dot{stroke:var(--sun);stroke-width:3}
 
 /* Detail panel */
-.panel{background:#fff;border-radius:28px;padding:38px 40px;box-shadow:0 1px 2px rgba(16,32,26,.05),0 18px 50px rgba(16,32,26,.08)}
+.panel{background:#fff;border-radius:28px;padding:38px 40px;box-shadow:0 1px 2px rgba(26,61,39,.05),0 18px 50px rgba(26,61,39,.08)}
 .panel .kicker{font:600 13px "Space Grotesk",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--leaf)}
 .panel blockquote{margin:10px 0 18px;font:italic 400 clamp(26px,3vw,36px)/1.15 Fraunces,Georgia,serif;color:var(--ever)}
 .panel .line{font-size:18px;font-weight:600;margin:0 0 8px}
@@ -79,7 +79,7 @@ a{color:var(--ever)}
 .cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;margin-bottom:28px}
 .signs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .signs li{position:relative;padding-left:26px;font-size:15px}
-.signs li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(232,192,64,.25)}
+.signs li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(253,198,10,.25)}
 .prov{display:flex;flex-wrap:wrap;gap:8px}
 .prov span{font:500 13px Inter,sans-serif;background:var(--stone);border-radius:999px;padding:6px 12px}
 .prov small{display:block;width:100%;color:var(--mut);font-size:12px;margin-top:4px}
@@ -99,10 +99,10 @@ a{color:var(--ever)}
 
 /* Beyond + closing band */
 .band{position:relative;overflow:hidden;background:var(--ever);color:#fff;border-radius:32px;padding:44px 44px;margin:0 0 64px}
-.band::before{content:"";position:absolute;left:-10%;bottom:-60%;width:520px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,192,64,.4),rgba(232,192,64,0) 65%);pointer-events:none}
+.band::before{content:"";position:absolute;left:-10%;bottom:-60%;width:520px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(253,198,10,.4),rgba(253,198,10,0) 65%);pointer-events:none}
 .band .in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center}
 .band h2{font-size:clamp(26px,3vw,36px);color:#fff;margin-bottom:10px}
-.band p{color:#DCE8E1;margin:0}
+.band p{color:#E2EBD9;margin:0}
 .band .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .band .chips span{border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:5px 12px;font-size:13px}
 .note{text-align:center;color:var(--mut);font-size:14px;padding:0 0 48px}
@@ -117,43 +117,43 @@ a{color:var(--ever)}
 
 /* Dark mode */
 .how .sub{color:var(--mut);margin:-16px 0 24px;max-width:640px}
-.eng{margin:22px 0 0;padding:16px 20px;border-left:3px solid var(--sun);background:rgba(232,192,64,.1);border-radius:0 14px 14px 0;font-size:15px}
+.eng{margin:22px 0 0;padding:16px 20px;border-left:3px solid var(--sun);background:rgba(253,198,10,.1);border-radius:0 14px 14px 0;font-size:15px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
 .split .col{border-radius:22px;padding:24px;background:#fff;border:1px solid var(--line)}
-.split .col.free{border-top:4px solid #4A7A3A}
+.split .col.free{border-top:4px solid #527D38}
 .split .col.hours{border-top:4px solid var(--ever)}
 .split h3{font-family:Fraunces,Georgia,serif;font-size:20px;margin:0 0 8px}
 .split p{margin:0;color:var(--mut);font-size:15px}
 .fine{margin:18px 0 0;color:var(--mut);font-size:14px}
-html.dark .split .col{background:#17543A;border-color:rgba(232,229,222,.16)}
+html.dark .split .col{background:#527D38;border-color:rgba(232,229,222,.16)}
 html.dark .split .col.free{border-top-color:#8FBF7A}
-html.dark .split .col.hours{border-top-color:#E8C040}
-html.dark .eng{background:rgba(232,192,64,.12)}
+html.dark .split .col.hours{border-top-color:#FDC60A}
+html.dark .eng{background:rgba(253,198,10,.12)}
 @media (max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.split,.steps{grid-template-columns:1fr}}
 html.dark{color-scheme:dark;--mut:#B7C2BB;--line:rgba(232,229,222,.16);--stone:rgba(255,255,255,.1)}
-html.dark body{background:#10201A;color:#E8E5DE}
-html.dark .hero{background:#0F2E23}
+html.dark body{background:#1A3D27;color:#E8E5DE}
+html.dark .hero{background:#1A3D27}
 html.dark .tabs button{color:#8FA399}
-html.dark .tabs button:hover,html.dark .tabs button[aria-selected="true"]{color:#E8C040}
-html.dark .panel,html.dark .step{background:#17543A;box-shadow:none}
-html.dark .panel .kicker,html.dark .panel blockquote,html.dark .inc b{color:#E8C040}
-html.dark .inc div{background:rgba(255,255,255,.07);border-top-color:#E8C040}
+html.dark .tabs button:hover,html.dark .tabs button[aria-selected="true"]{color:#FDC60A}
+html.dark .panel,html.dark .step{background:#527D38;box-shadow:none}
+html.dark .panel .kicker,html.dark .panel blockquote,html.dark .inc b{color:#FDC60A}
+html.dark .inc div{background:rgba(255,255,255,.07);border-top-color:#FDC60A}
 html.dark .prov span{background:rgba(255,255,255,.1);color:#E8E5DE}
-html.dark .pill.ever{background:#E8C040;color:#0F2E23}
-html.dark .pill.ever:hover{background:#F0CC55}
-html.dark .pill.ghost,html.dark .panel .actions .pill.ghost{border-color:#E8C040;color:#E8C040}
-html.dark .pill.ghost:hover,html.dark .panel .actions .pill.ghost:hover{background:#E8C040;color:#0F2E23}
-html.dark .band{background:#17543A}
+html.dark .pill.ever{background:#FDC60A;color:#1A3D27}
+html.dark .pill.ever:hover{background:#FFD43B}
+html.dark .pill.ghost,html.dark .panel .actions .pill.ghost{border-color:#FDC60A;color:#FDC60A}
+html.dark .pill.ghost:hover,html.dark .panel .actions .pill.ghost:hover{background:#FDC60A;color:#1A3D27}
+html.dark .band{background:#527D38}
 html.dark .wheel .ring{stroke:rgba(232,229,222,.25)}
-html.dark .wheel .lamp{stroke:#E8C040}
-html.dark .wheel .lamp path[fill="#17543A"]{fill:#E8C040}
-html.dark .node circle.dot{fill:#17543A;stroke:rgba(232,229,222,.25)}
-html.dark .node .ic{stroke:#E8C040}
+html.dark .wheel .lamp{stroke:#FDC60A}
+html.dark .wheel .lamp path[fill="#527D38"]{fill:#FDC60A}
+html.dark .node circle.dot{fill:#527D38;stroke:rgba(232,229,222,.25)}
+html.dark .node .ic{stroke:#FDC60A}
 html.dark .node text{fill:#B7C2BB}
-html.dark .node.on circle.dot{fill:#E8C040;stroke:#E8C040}
-html.dark .node.on .ic{stroke:#0F2E23}
-html.dark .node.on text{fill:#E8C040}
+html.dark .node.on circle.dot{fill:#FDC60A;stroke:#FDC60A}
+html.dark .node.on .ic{stroke:#1A3D27}
+html.dark .node.on text{fill:#FDC60A}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script>
@@ -188,15 +188,15 @@ html.dark .node.on text{fill:#E8C040}
     </div>
     <svg class="lantern" viewBox="0 0 300 300" aria-hidden="true">
       <defs>
-        <radialGradient id="lg" cx="50%" cy="52%" r="50%"><stop offset="0" stop-color="#E8C040" stop-opacity=".95"/><stop offset=".35" stop-color="#E8C040" stop-opacity=".45"/><stop offset="1" stop-color="#E8C040" stop-opacity="0"/></radialGradient>
+        <radialGradient id="lg" cx="50%" cy="52%" r="50%"><stop offset="0" stop-color="#FDC60A" stop-opacity=".95"/><stop offset=".35" stop-color="#FDC60A" stop-opacity=".45"/><stop offset="1" stop-color="#FDC60A" stop-opacity="0"/></radialGradient>
       </defs>
       <circle class="halo" cx="150" cy="160" r="140" fill="url(#lg)"/>
-      <g fill="none" stroke="#0F2E23" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <g fill="none" stroke="#1A3D27" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M150 58v16"/><circle cx="150" cy="52" r="8"/>
-        <path d="M122 92h56l-8-18h-40z" fill="#0F2E23"/>
+        <path d="M122 92h56l-8-18h-40z" fill="#1A3D27"/>
         <rect x="118" y="92" width="64" height="88" rx="14" fill="rgba(255,236,170,.55)"/>
         <path d="M150 92v88M118 136h64" stroke-width="3" opacity=".5"/>
-        <path d="M112 180h76l-6 14h-64z" fill="#0F2E23"/>
+        <path d="M112 180h76l-6 14h-64z" fill="#1A3D27"/>
       </g>
       <path d="M150 120c10 12 10 24 0 32c-10-8-10-20 0-32z" fill="#fff6cf"/>
     </svg>
@@ -294,10 +294,10 @@ const tabs = document.querySelector('.tabs'), svg = document.querySelector('.whe
 const NS = 'http://www.w3.org/2000/svg';
 
 // Wheel: soft glow in the middle, eight nodes around it.
-svg.innerHTML = '<defs><radialGradient id="wg"><stop offset="0" stop-color="#E8C040" stop-opacity=".7"/><stop offset=".45" stop-color="#E8C040" stop-opacity=".2"/><stop offset="1" stop-color="#E8C040" stop-opacity="0"/></radialGradient></defs>'
+svg.innerHTML = '<defs><radialGradient id="wg"><stop offset="0" stop-color="#FDC60A" stop-opacity=".7"/><stop offset=".45" stop-color="#FDC60A" stop-opacity=".2"/><stop offset="1" stop-color="#FDC60A" stop-opacity="0"/></radialGradient></defs>'
  + '<circle class="ring" cx="220" cy="220" r="150" fill="none" stroke="#DDD8CC" stroke-width="1.5" stroke-dasharray="3 7"/>'
  + '<circle cx="220" cy="220" r="95" fill="url(#wg)"/>'
- + '<g class="lamp" transform="translate(220 218)" fill="none" stroke="#17543A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -34v8"/><path d="M-14 -24h28l-4 -8h-20z" fill="#17543A"/><rect x="-16" y="-24" width="32" height="42" rx="8" fill="#FFF3C4"/><path d="M-19 18h38l-3 7h-32z" fill="#17543A"/><path d="M0 -10c6 7 6 14 0 18c-6-4-6-11 0-18z" fill="#E8C040" stroke="none"/></g>';
+ + '<g class="lamp" transform="translate(220 218)" fill="none" stroke="#527D38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -34v8"/><path d="M-14 -24h28l-4 -8h-20z" fill="#527D38"/><rect x="-16" y="-24" width="32" height="42" rx="8" fill="#FFF3C4"/><path d="M-19 18h38l-3 7h-32z" fill="#527D38"/><path d="M0 -10c6 7 6 14 0 18c-6-4-6-11 0-18z" fill="#FDC60A" stroke="none"/></g>';
 const R = 150, nodes = [];
 CATS.forEach((c, i) => {
   const a = (-90 + i * 45) * Math.PI / 180, x = 220 + R * Math.cos(a), y = 220 + R * Math.sin(a);

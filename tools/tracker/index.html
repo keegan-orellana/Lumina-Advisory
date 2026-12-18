@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F6F4EF,#10201A);--card:light-dark(#fff,#17543A);--ink:light-dark(#10201A,#E8E5DE);--mut:light-dark(#55615B,#B7C2BB);--line:light-dark(#E2DED4,rgba(232,229,222,.16));--acc:light-dark(#17543A,#E8C040);--band:#17543A;--sun:#E8C040;--warn:light-dark(#8B2020,#F2A3A3);--soft:light-dark(#EFEBE2,rgba(255,255,255,.07))}
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EF,#1A3D27);--card:light-dark(#fff,#527D38);--ink:light-dark(#1A3D27,#E8E5DE);--mut:light-dark(#55615B,#B7C2BB);--line:light-dark(#E2DED4,rgba(232,229,222,.16));--acc:light-dark(#527D38,#FDC60A);--band:#527D38;--sun:#FDC60A;--warn:light-dark(#9D4A1E,#F2A3A3);--soft:light-dark(#EFEBE2,rgba(255,255,255,.07))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -24,14 +24,14 @@ a{color:var(--acc)}
 
 <style>
 header{background:var(--band);color:#fff;position:relative;overflow:hidden;padding:36px 0 30px}
-header::before{content:"";position:absolute;right:-8%;top:-60%;width:620px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(232,192,64,.45),rgba(232,192,64,0) 65%);pointer-events:none}
+header::before{content:"";position:absolute;right:-8%;top:-60%;width:620px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(253,198,10,.45),rgba(253,198,10,0) 65%);pointer-events:none}
 header .wrap{position:relative}
 header h1{font-size:clamp(30px,4vw,44px)}
-header p{margin:8px 0 22px;color:#DCE8E1;max-width:720px}
+header p{margin:8px 0 22px;color:#E2EBD9;max-width:720px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px 16px}
 .kpi b{display:block;font:600 30px "Space Grotesk",sans-serif;color:#fff}
-.kpi span{font-size:13px;color:#DCE8E1}
+.kpi span{font-size:13px;color:#E2EBD9}
 .kpi.alert b{color:var(--sun)}
 </style>
 <header>
@@ -51,7 +51,7 @@ header p{margin:8px 0 22px;color:#DCE8E1;max-width:720px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 0 12px}
 .bar input,.bar select{height:44px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px;font-size:15px}
 .bar input{flex:1 1 220px}
-.pill{height:44px;border:0;border-radius:999px;padding:0 20px;font-weight:600;cursor:pointer;background:var(--acc);color:light-dark(#fff,#0F2E23)}
+.pill{height:44px;border:0;border-radius:999px;padding:0 20px;font-weight:600;cursor:pointer;background:var(--acc);color:light-dark(#fff,#1A3D27)}
 .ghost{background:transparent;border:2px solid var(--acc);color:var(--acc)}
 .note{font-size:13px;color:var(--mut);margin:0 0 10px}
 .note.warn{color:var(--warn)}
@@ -69,7 +69,7 @@ header p{margin:8px 0 22px;color:#DCE8E1;max-width:720px}
 </div>
 
 <style>
-.tbl{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(16,32,26,.05),0 10px 30px rgba(16,32,26,.06);overflow:hidden;margin-bottom:28px}
+.tbl{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(26,61,39,.05),0 10px 30px rgba(26,61,39,.06);overflow:hidden;margin-bottom:28px}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font:600 12px "Space Grotesk",sans-serif;color:var(--mut);padding:12px 10px;border-bottom:1px solid var(--line);background:var(--soft)}
 td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
@@ -96,7 +96,7 @@ td textarea{min-height:36px;resize:vertical}
 
 <style>
 dialog{border:0;border-radius:22px;padding:24px;max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(16,32,26,.5)}
+dialog::backdrop{background:rgba(26,61,39,.5)}
 dialog h2{font-size:24px;margin-bottom:12px}
 dialog label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
 dialog input,dialog select,dialog textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;font-size:16px}
@@ -130,7 +130,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 <script>
 {
 const STATUSES=['Idea','Drafting','Ready','Live','Needs update','Retired'];
-const STCOL={'Idea':['#EFEBE2','#55615B'],'Drafting':['#FBF3D5','#7A5B00'],'Ready':['#E1EEDF','#2F5E24'],'Live':['#17543A','#fff'],'Needs update':['#F7E3E3','#8B2020'],'Retired':['#E2DED4','#55615B']};
+const STCOL={'Idea':['#EFEBE2','#55615B'],'Drafting':['#FBF3D5','#7A5B00'],'Ready':['#E1EEDF','#2F5E24'],'Live':['#527D38','#fff'],'Needs update':['#F7E3E3','#9D4A1E'],'Retired':['#E2DED4','#55615B']};
 const TYPES=['How-to','Explainer','Policy & process','FAQ','Best practice'];
 const CATS=['Getting started','Working with Lumina','Tool guides','The Tech Wheel','AI and data security'];
 const DEF_TYPE={'Getting started':'How-to','Working with Lumina':'Policy & process','Tool guides':'How-to','The Tech Wheel':'Explainer','AI and data security':'Best practice'};
