@@ -839,7 +839,8 @@ window.LUMINA_MASCOT = window.LUMINA_MASCOT || 'https://keegan-orellana.github.i
     '#mp-greeting .mp-g-hello { display: flex; align-items: center; gap: 20px; }',
     '#mp-greeting .mp-g-hello > .mp-g-top { flex: 1 1 0; min-width: 0; }',
     '#mp-greeting .mp-g-bird { flex: none; width: 190px; height: auto; margin-left: -14px; }',
-    '@media (max-width: 1100px) { #mp-greeting .mp-g-bird { width: 140px; } }',
+    // Not enough room beside the text: he sits above it instead.
+    '@media (max-width: 1320px) { #mp-greeting .mp-g-hello { flex-direction: column; align-items: flex-start; gap: 6px; } #mp-greeting .mp-g-bird { width: 150px; margin-left: -8px; } #mp-greeting .mp-g-hello > .mp-g-top { flex: none; width: 100%; } }',
     '@media (max-width: 599px) { #mp-home #mp-greeting { padding: 24px 20px; } #mp-greeting .mp-g-panel { max-width: none; } #mp-greeting .mp-g-hello { flex-direction: column; align-items: flex-start; gap: 6px; } #mp-greeting .mp-g-bird { width: 130px; margin-left: -8px; } #mp-greeting .mp-g-hello > .mp-g-top { flex: none; width: 100%; } }'
   ].join('\n');
 
