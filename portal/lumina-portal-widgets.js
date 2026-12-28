@@ -10,7 +10,7 @@
  *   3. Greeting band ("Hi {name}, here's where things stand")
  *   4. Waiting on you card
  *   5. Need help? box (left nav)
- *   6. Welcome tour (first-visit modal)
+ *   6. Welcome tour (first visit; lights up each part of the portal, with the mascot)
  *   7. Nav rename (Meetings → Schedule a Call, Requests → Submit a Request)
  *   8. Usage tracking (Umami page views, tagged by client)
  *   9. Quick links card on Home (Help Center, Book a Call, and more)
@@ -41,6 +41,8 @@
  *
  * Copyright (c) 2026 Cathy Sarisky, Spectral Web Services. MIT License.
  */
+// Mascot images. A preview page can point this somewhere else before the script loads.
+window.LUMINA_MASCOT = window.LUMINA_MASCOT || 'https://keegan-orellana.github.io/Lumina-Advisory/portal/assets/mascot-';
 (function () {
   if (window.MoxiePortal) return;
 
@@ -791,6 +793,8 @@
   // Hide the portal's own Home heading and welcome banner, so the band opens the page.
   var HIDE_HEADING = true;
   var HIDE_WELCOME = true;
+  // Show the waving mascot beside the greeting. He is left out when something is overdue.
+  var SHOW_MASCOT = true;
   // Colours. The defaults follow the portal's menu colour and accent.
   var BAND_BACKGROUND = '#527D38';
   var BAND_TEXT = '#ffffff';
@@ -832,7 +836,11 @@
     '#mp-greeting .mp-g-track { height: 6px; border-radius: 9999px; background: rgba(255,255,255,.14); overflow: hidden; }',
     '#mp-greeting .mp-g-fill { height: 100%; border-radius: 9999px; background: var(--mp-g-accent); }',
     '#mp-greeting .mp-g-bar small { font-size: 13px; opacity: .65; }',
-    '@media (max-width: 599px) { #mp-home #mp-greeting { padding: 24px 20px; } #mp-greeting .mp-g-panel { max-width: none; } }'
+    '#mp-greeting .mp-g-hello { display: flex; align-items: center; gap: 20px; }',
+    '#mp-greeting .mp-g-hello > .mp-g-top { flex: 1 1 0; min-width: 0; }',
+    '#mp-greeting .mp-g-bird { flex: none; width: 190px; height: auto; margin-left: -14px; }',
+    '@media (max-width: 1100px) { #mp-greeting .mp-g-bird { width: 140px; } }',
+    '@media (max-width: 599px) { #mp-home #mp-greeting { padding: 24px 20px; } #mp-greeting .mp-g-panel { max-width: none; } #mp-greeting .mp-g-hello { flex-direction: column; align-items: flex-start; gap: 6px; } #mp-greeting .mp-g-bird { width: 130px; margin-left: -8px; } #mp-greeting .mp-g-hello > .mp-g-top { flex: none; width: 100%; } }'
   ].join('\n');
 
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
@@ -984,7 +992,19 @@
           ghost.textContent = SECONDARY;
           buttons.appendChild(ghost);
           top.appendChild(buttons);
-          left.appendChild(top);
+          if (SHOW_MASCOT && !overdue) {
+            var hello = portal.el('div', 'mp-g-hello');
+            var bird = portal.el('img', 'mp-g-bird');
+            bird.src = window.LUMINA_MASCOT + 'waving.webp';
+            bird.alt = '';
+            bird.width = 500; bird.height = 405;
+            bird.onerror = function () { bird.remove(); };
+            hello.appendChild(bird);
+            hello.appendChild(top);
+            left.appendChild(hello);
+          } else {
+            left.appendChild(top);
+          }
           var status = [plural(projects.length, 'project active', 'projects active'), overdue ? plural(overdue, 'item overdue', 'items overdue') : 'nothing overdue', 'updated just now'].join(' · ');
           left.appendChild(portal.el('div', 'mp-g-status', status));
           row.appendChild(left);
@@ -1148,7 +1168,8 @@
 
   var CSS = [
     '.mp-help { box-sizing: border-box; margin: 8px 12px 12px; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--portal-nav-text, inherit); display: flex; flex-direction: column; gap: 8px; text-align: left; }',
-    '.mp-help-title { font-size: 15px; font-weight: 700; }',
+    '.mp-help-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; }',
+    '.mp-help-title img { flex: none; width: 40px; height: 40px; border-radius: 50%; }',
     '.mp-help-text { font-size: 13px; line-height: 1.5; color: var(--portal-nav-muted, inherit); }',
     '.mp-help-link { margin-top: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: ' + LINK_COLOR + '; text-align: left; cursor: pointer; }',
     '.mp-help-link:hover { text-decoration: underline; }',
@@ -1163,7 +1184,15 @@
 
     function build() {
       var box = portal.el('aside', 'mp-help');
-      box.appendChild(portal.el('div', 'mp-help-title', TITLE));
+      var title = portal.el('div', 'mp-help-title');
+      var face = portal.el('img');
+      face.src = window.LUMINA_MASCOT + 'head.webp';
+      face.alt = '';
+      face.width = 40; face.height = 40;
+      face.onerror = function () { face.remove(); };
+      title.appendChild(face);
+      title.appendChild(portal.el('span', null, TITLE));
+      box.appendChild(title);
       box.appendChild(portal.el('div', 'mp-help-text', TEXT));
       if (HELP_LINK) {
         var help = portal.button('mp-help-link', function () { portal.go(HELP_PATH); });
@@ -1217,11 +1246,11 @@
 
 
 /* --------------------------------------------------------------------------
- * 6. WELCOME TOUR — first-visit onboarding modal
+ * 6. WELCOME TOUR — first-visit guided tour
  * -------------------------------------------------------------------------- */
 /* MoxiePortal snippet: first-login welcome tour + login webhook.
- * On a client's FIRST visit it opens a welcome modal with an optional video (Tella, Loom,
- * YouTube: any embed URL). "First visit" is judged by a client custom field that your
+ * On a client's FIRST visit it opens a guided tour that dims the page and lights up each part
+ * in turn, with an optional video (Tella, Loom, YouTube: any embed URL) offered on the first card. "First visit" is judged by a client custom field that your
  * automation sets after the first login, plus a localStorage marker so the modal does not
  * repeat before the field is set.
  * Optionally, once per browser session, it POSTs a small JSON event to a webhook (Make,
@@ -1239,17 +1268,17 @@
   var WEBHOOK_URL = '';
   // Client custom-field mapping key your automation sets to "Yes" after the first login.
   var ONBOARDED_FIELD = 'accessed_portal';
-  // Video embed URL, e.g. 'https://www.tella.tv/video/XXXXXXXX/embed'. Empty gives a
-  // text-only modal.
+  // Video embed URL, e.g. 'https://www.tella.tv/video/XXXXXXXX/embed'. When set, the first
+  // card also offers the video.
   var VIDEO_URL = '';
   // The video's height as a percentage of its width: '56.25%' for 16:9. Tella and Loom embed
   // codes include it as the wrapper's padding-bottom.
   var VIDEO_RATIO = '56.25%';
-  var EYEBROW = 'First time here?';
-  var TITLE = 'Welcome to your Lumina Advisory portal';
-  var TEXT = 'Here\'s a quick look at your portal: see what needs your attention, track project progress, submit requests, and schedule time with Keegan.';
+  var TITLE = 'Portal tour';
   var BUTTON = 'Got it, let\'s go';
-  var SKIP = 'Skip for now';
+  var START = 'Show me around';
+  var SKIP = 'Skip the tour';
+  var WATCH = 'Watch the video instead';
   // false = webhook events only, never the modal.
   var SHOW_TOUR = true;
   // Run only for clients whose custom fields match, e.g. { ClientType: 'TNC' }.
@@ -1258,36 +1287,53 @@
   // Skip clients whose custom fields match, e.g. { ClientType: 'Retainer' }. null skips nobody.
   var NOT_FOR = null;
 
+  // Each step lights up a real part of the portal. `target` is a CSS selector on Home;
+  // `menu` is one or more left-menu labels (any that exist are lit together). A step is
+  // skipped when its part is turned off for the client. No target = a centred card.
   var STEPS = [
-    { eyebrow: 'First time here?', title: 'Welcome to your Lumina Advisory portal', text: 'This is your home base for everything we\'re working on together. Let\'s take a quick look around.' },
-    { eyebrow: 'Home', title: 'Your dashboard', text: 'The home screen shows what needs your attention right now — open items waiting on you, upcoming meetings, and project status at a glance.', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
-    { eyebrow: 'Projects', title: 'Track your projects', text: 'See every active project, its timeline, and deliverables. You\'ll always know where things stand without having to ask.', icon: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>' },
-    { eyebrow: 'Requests', title: 'Submit a request', text: 'Need something? Submit a request for general support, vendor and procurement decisions, or project feedback — and track it from start to finish.', icon: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>' },
-    { eyebrow: 'Files & Invoices', title: 'Your documents and billing', text: 'Access shared files, download deliverables, and view invoices and payment history — all in one place.', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' },
-    { eyebrow: 'Schedule', title: 'Schedule a call with Keegan', text: 'Book a client meeting or check-in whenever you need to talk something through. Your next meeting is always one click away.' }
+    { pose: 'waving', title: 'Welcome to your Lumina Advisory portal', text: 'Everything about your work with Lumina Advisory is in one place. This quick tour shows where to find it.' },
+    { target: '#mp-greeting', title: 'Start here', text: 'Each visit opens with what needs your attention, your next call, and how your projects are moving.' },
+    { target: '#mp-quicklinks', title: 'Quick links', text: 'Jump to the Help Center, book a call, or see what Lumina can source for you.' },
+    { target: '#mp-waiting', title: 'Anything waiting on you', text: 'Tasks to finish and requests that need your reply show up here. An empty card means you\'re all caught up.' },
+    { menu: ['Projects'], title: 'Projects', text: 'See every project, its tasks, and its timeline.' },
+    { menu: ['Submit a Request', 'Requests'], title: 'Submit a Request', text: 'Need help, a new vendor, or have feedback to share? Start a request here and follow it until it\'s done.' },
+    { menu: ['Files', 'Invoices', 'Agreements'], title: '{items}', text: 'Your documents and billing live here, ready whenever you need them.' },
+    { menu: ['Book a Call', 'Meetings'], title: 'Book a Call', text: 'Pick a time that works for you. Your next call shows on Home.' },
+    { target: '.mp-help', title: 'Need a hand?', text: 'The Help Center has step-by-step guides. You can replay this tour from here anytime.' },
+    { pose: 'celebrating', title: 'You\'re all set', text: 'Questions anytime: support@theluminaadvisory.com, or call or text (765) 577-6646, Monday to Friday, 9 to 5 Eastern.' }
   ];
 
   var CSS = [
-    '.mp-tour-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }',
-    '.mp-tour { box-sizing: border-box; width: 100%; max-width: 720px; max-height: calc(100vh - 48px); overflow: auto; border-radius: 18px; background: var(--portal-surface, #fff); border: 1px solid var(--portal-border, #e5e5e5); box-shadow: 0 16px 40px rgba(0,0,0,.18), 0 4px 12px rgba(0,0,0,.08); color: var(--portal-text, #222); text-align: left; }',
-    '.mp-tour-band { padding: 22px 28px 18px; background: #527D38; color: #fff; border-radius: 18px 18px 0 0; }',
-    '.mp-tour-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }',
-    '.mp-tour h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: #fff; }',
-    '.mp-tour-video { position: relative; padding-top: ' + VIDEO_RATIO + '; background: #111; }',
+    '.mp-tour-backdrop { position: fixed; inset: 0; z-index: 9999; overflow: hidden; font-size: 16px; }',
+    '.mp-tour-backdrop.is-centred { background: rgba(9,28,18,.66); }',
+    '.mp-tour-light { position: fixed; border-radius: 18px; box-shadow: 0 0 0 4px #FDC60A, 0 0 34px 8px rgba(253,198,10,.45), 0 0 0 200vmax rgba(9,28,18,.66); transition: left .5s cubic-bezier(.22,1,.36,1), top .5s cubic-bezier(.22,1,.36,1), width .5s cubic-bezier(.22,1,.36,1), height .5s cubic-bezier(.22,1,.36,1); pointer-events: none; }',
+    '.mp-tour-backdrop.is-centred .mp-tour-light { display: none; }',
+    '.mp-tour-light::after { content: ""; position: absolute; inset: -4px; border-radius: 22px; border: 3px solid #FDC60A; animation: mp-tour-pulse 1.8s ease-out .5s infinite; }',
+    '.mp-tour-veil { position: absolute; background: rgba(9,28,18,.66); }',
+    '@keyframes mp-tour-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.06); } }',
+    '.mp-tour { box-sizing: border-box; position: fixed; width: 380px; max-width: calc(100vw - 24px); padding: 22px 24px 20px; border-radius: 22px; background: #fff; color: #1A3D27; box-shadow: 0 18px 50px rgba(0,0,0,.34); text-align: left; transition: left .5s cubic-bezier(.22,1,.36,1), top .5s cubic-bezier(.22,1,.36,1); }',
+    // He perches on the card's top edge.
+    '.mp-tour-bird { position: absolute; right: 18px; bottom: calc(100% - 13px); width: 148px; height: auto; pointer-events: none; }',
+    '.is-centred .mp-tour { width: 460px; padding: 28px 30px 26px; }',
+    '.is-centred .mp-tour-bird { width: 230px; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(100% - 20px); }',
+    '.mp-tour h2 { margin: 0 34px 8px 0; font: 600 24px/1.2 Fraunces, Georgia, serif; letter-spacing: -0.01em; color: #1A3D27; }',
+    '.is-centred .mp-tour h2 { font-size: 30px; }',
+    '.mp-tour p { margin: 0; font-size: 16px; line-height: 1.55; color: #2B4636; }',
+    '.mp-tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; }',
+    '.mp-tour button { font: inherit; cursor: pointer; }',
+    '.mp-tour-btn { min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: #527D38; color: #fff; font-weight: 600 !important; }',
+    '.mp-tour-btn:hover { background: #1A3D27; }',
+    '.mp-tour-link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #47702F; font-weight: 600 !important; font-size: 15px !important; }',
+    '.mp-tour-link:hover { text-decoration: underline; }',
+    '.mp-tour-count { margin-left: auto; font-size: 14px; color: #4B5D50; }',
+    '.mp-tour-close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: #4B5D50; font-size: 22px !important; line-height: 1; }',
+    '.mp-tour-close:hover { background: #F4F3EF; }',
+    '.mp-tour button:focus-visible { outline: 3px solid #FDC60A; outline-offset: 2px; }',
+    '.mp-tour-video { position: relative; margin-top: 16px; padding-top: ' + VIDEO_RATIO + '; border-radius: 12px; overflow: hidden; background: #111; }',
     '.mp-tour-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }',
-    '.mp-tour-body { padding: 20px 28px 24px; display: flex; flex-direction: column; gap: 16px; }',
-    '.mp-tour-body p { margin: 0; font-size: 16px; line-height: 1.6; }',
-    '.mp-tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }',
-    '.mp-tour-btn { padding: 11px 22px; border: 0; border-radius: var(--brand-button-radius, 8px); background: var(--brand-primary, #527D38); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }',
-    '.mp-tour-btn:hover { filter: brightness(.92); }',
-    '.mp-tour-skip { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-primary, #527D38); cursor: pointer; }',
-    '.mp-tour-dots { display: flex; align-items: center; gap: 8px; }',
-    '.mp-tour-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mp-line); border: 0; padding: 0; cursor: pointer; transition: background .2s, transform .2s; }',
-    '.mp-tour-dot.is-active { background: var(--brand-primary, #527D38); transform: scale(1.25); }',
-    '.mp-tour-icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: var(--brand-primary, #527D38); margin-bottom: 4px; }',
-    '.mp-tour-icon svg { width: 24px; height: 24px; stroke: #fff; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }',
-    '.mp-tour-back { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--portal-text, #555); cursor: pointer; }',
-    '@media (max-width: 599px) { .mp-tour-band, .mp-tour-body { padding-left: 18px; padding-right: 18px; } }'
+    '.is-video .mp-tour { width: 760px; } .is-video .mp-tour-bird { display: none; }',
+    '@media (max-width: 719px) { .mp-tour, .is-centred .mp-tour { width: calc(100vw - 24px); padding: 20px; } .mp-tour-bird { width: 112px; } .is-centred .mp-tour-bird { width: 190px; } }',
+    '@media (prefers-reduced-motion: reduce) { .mp-tour, .mp-tour-light { transition: none; } .mp-tour-light::after { animation: none; } }'
   ].join('\n');
 
   function storageGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
@@ -1325,104 +1371,210 @@
       try { window.dispatchEvent(new CustomEvent('mp:tour-done', { detail: { clientId: clientId } })); } catch (e) {}
     }
 
-    // The page's own overflow, put back when the modal goes.
-    var pageOverflow = '';
-    function removeTour(backdrop) {
-      backdrop.remove();
-      document.documentElement.style.overflow = pageOverflow;
+    var tour = null;   // { backdrop, stop } while the tour is open
+    function removeTour() {
+      if (!tour) return;
+      var t = tour;
+      tour = null;
+      t.stop();
+      t.backdrop.remove();
+      document.documentElement.style.overflow = t.overflow;
+      if (t.returnTo && t.returnTo.isConnected) t.returnTo.focus();
     }
-    function closeTour(backdrop) {
-      removeTour(backdrop);
-      markDone();
+    function closeTour() { removeTour(); markDone(); }
+
+    function menuLinks() { return [].slice.call(document.querySelectorAll('#left-nav .portal-nav-link')); }
+    function labelOf(link) {
+      return (link.getAttribute('aria-label') || (link.querySelector('.nav-label') || link).textContent || '').trim();
+    }
+    function shown(node) {
+      var b = node.getBoundingClientRect();
+      return b.width > 4 && b.height > 4 && b.right > 4 && b.left < window.innerWidth - 4;
+    }
+    // The parts of the page a step lights up, looked up fresh because cards re-render.
+    function partsOf(step) {
+      if (step.target) return [].slice.call(document.querySelectorAll(step.target)).slice(0, 1);
+      if (step.menu) return menuLinks().filter(function (l) { return step.menu.indexOf(labelOf(l)) !== -1; });
+      return [];
+    }
+    function joinNames(list) {
+      return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+    }
+    // Steps for this client: drop any whose part is switched off. When the menu is folded
+    // away (phones), its steps stay as plain cards.
+    function stepsNow() {
+      return STEPS.filter(function (step) {
+        if (!step.target && !step.menu) return true;
+        if (step.target) return partsOf(step).some(shown);
+        return partsOf(step).length > 0;
+      });
     }
 
     function openTour() {
-      if (document.querySelector('.mp-tour-backdrop')) return;
-      var currentStep = 0;
-      var backdrop = portal.el('div', 'mp-tour-backdrop');
-      var modal = portal.el('div', 'mp-tour');
-      modal.setAttribute('role', 'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-label', TITLE);
+      if (tour) return;
+      // The tour points at Home, so go there first and wait for its cards.
+      if (portal.router.currentRoute.path !== '/welcome') portal.go('/welcome');
+      (function whenHome(tries) {
+        var ready = document.getElementById('mp-greeting') && document.getElementById('mp-quicklinks');
+        if (ready || tries >= 40) return startTour();
+        setTimeout(function () { whenHome(tries + 1); }, 100);
+      })(0);
+    }
 
-      var band = portal.el('div', 'mp-tour-band');
-      var eyebrowEl = portal.el('p', 'mp-tour-eyebrow');
+    function startTour() {
+      if (tour) return;
+      var steps = stepsNow(), at = 0, frame = 0, moved = '';
+      var backdrop = portal.el('div', 'mp-tour-backdrop is-centred');
+      var light = portal.el('div', 'mp-tour-light');
+      var card = portal.el('div', 'mp-tour');
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-modal', 'true');
+      card.setAttribute('aria-label', TITLE);
+      var bird = portal.el('img', 'mp-tour-bird');
+      bird.alt = '';
+      bird.width = 500; bird.height = 405;   // keeps his shape while the picture loads
+      bird.onerror = function () { bird.style.visibility = 'hidden'; };
+      var words = portal.el('div');
+      words.setAttribute('aria-live', 'polite');
       var titleEl = portal.el('h2');
-      band.appendChild(eyebrowEl);
-      band.appendChild(titleEl);
-      modal.appendChild(band);
-
-      var body = portal.el('div', 'mp-tour-body');
-      var iconWrap = portal.el('div', 'mp-tour-icon');
-      iconWrap.style.display = 'none';
-      body.appendChild(iconWrap);
       var textEl = portal.el('p');
-      body.appendChild(textEl);
-
-      // Dot indicators
-      var dots = portal.el('div', 'mp-tour-dots');
-      var dotEls = [];
-      for (var d = 0; d < STEPS.length; d++) {
-        (function (idx) {
-          var dot = portal.button('mp-tour-dot', function () { goTo(idx); });
-          dot.setAttribute('aria-label', 'Step ' + (idx + 1));
-          dotEls.push(dot);
-          dots.appendChild(dot);
-        })(d);
-      }
-      body.appendChild(dots);
-
+      words.appendChild(titleEl);
+      words.appendChild(textEl);
+      var close = portal.button('mp-tour-close', closeTour);
+      close.setAttribute('aria-label', 'Close the tour');
+      close.textContent = '\u00d7';
       var actions = portal.el('div', 'mp-tour-actions');
-      var nextBtn = portal.button('mp-tour-btn', function () {
-        if (currentStep < STEPS.length - 1) goTo(currentStep + 1);
-        else closeTour(backdrop);
+      var next = portal.button('mp-tour-btn', function () { if (at < steps.length - 1) goTo(at + 1); else closeTour(); });
+      var back = portal.button('mp-tour-link', function () { goTo(at - 1); });
+      back.textContent = 'Back';
+      var skip = portal.button('mp-tour-link', closeTour);
+      skip.textContent = SKIP;
+      var watch = portal.button('mp-tour-link', function () {
+        backdrop.classList.add('is-video');
+        watch.style.display = 'none';
+        var box = portal.el('div', 'mp-tour-video');
+        var f = portal.el('iframe');
+        f.src = VIDEO_URL;
+        f.title = 'Portal tour video';
+        f.setAttribute('allow', 'autoplay; fullscreen');
+        f.setAttribute('allowfullscreen', '');
+        box.appendChild(f);
+        words.appendChild(box);
       });
-      var backBtn = portal.button('mp-tour-back', function () {
-        if (currentStep > 0) goTo(currentStep - 1);
-      });
-      var skipBtn = portal.button('mp-tour-skip', function () { closeTour(backdrop); });
-      skipBtn.textContent = SKIP;
-      actions.appendChild(nextBtn);
-      actions.appendChild(backBtn);
-      actions.appendChild(skipBtn);
-      body.appendChild(actions);
-      modal.appendChild(body);
+      watch.textContent = WATCH;
+      var count = portal.el('span', 'mp-tour-count');
+      [next, back, watch, skip, count].forEach(function (n) { actions.appendChild(n); });
+      [bird, words, close, actions].forEach(function (n) { card.appendChild(n); });
+      backdrop.appendChild(light);
+      backdrop.appendChild(card);
 
-      function goTo(idx) {
-        currentStep = idx;
-        var step = STEPS[idx];
-        eyebrowEl.textContent = step.eyebrow;
-        titleEl.textContent = step.title;
-        textEl.textContent = step.text;
-        // Icon
-        if (step.icon) {
-          iconWrap.style.display = '';
-          iconWrap.innerHTML = '<svg viewBox="0 0 24 24">' + step.icon + '</svg>';
-        } else {
-          iconWrap.style.display = 'none';
-        }
-        // Dots
-        for (var i = 0; i < dotEls.length; i++) {
-          dotEls[i].className = 'mp-tour-dot' + (i === idx ? ' is-active' : '');
-        }
-        // Buttons
-        nextBtn.textContent = idx < STEPS.length - 1 ? 'Next' : BUTTON;
-        backBtn.style.display = idx > 0 ? '' : 'none';
-        backBtn.textContent = 'Back';
+      function setBird(pose) {
+        var src = window.LUMINA_MASCOT + pose + '.webp';
+        if (bird.getAttribute('src') !== src) { bird.style.visibility = ''; bird.src = src; }
+      }
+      function px(node, box) {
+        ['left', 'top', 'width', 'height'].forEach(function (k) { if (box[k] != null) node.style[k] = Math.round(box[k]) + 'px'; });
       }
 
-      goTo(0);
-      backdrop.appendChild(modal);
-      backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeTour(backdrop); });
+      // Runs every frame while open, so the light follows scrolling, resizing and re-renders.
+      function place() {
+        frame = requestAnimationFrame(place);
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var cw = card.offsetWidth, ch = card.offsetHeight;
+        var perch = (bird.offsetHeight || 0) - 10;   // room he needs above the card
+        var nodes = partsOf(steps[at]).filter(shown);
+        var key = [at, vw, vh, cw, ch, perch].concat(nodes.map(function (n) { var b = n.getBoundingClientRect(); return [b.left | 0, b.top | 0, b.width | 0, b.height | 0]; })).join();
+        if (key === moved) return;
+        moved = key;
+        backdrop.classList.toggle('is-centred', !nodes.length);
+        if (!nodes.length) {
+          px(card, { left: (vw - cw) / 2, top: Math.max(perch + 12, Math.min(vh - ch - 12, (vh - ch + perch) / 2)) });
+          if (!steps[at].pose) setBird('waving');
+          return;
+        }
+        var l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+        nodes.forEach(function (n) { var q = n.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+        l = Math.max(8, l - 8); t = Math.max(8, t - 8); r = Math.min(vw - 8, r + 8); b = Math.min(vh - 8, b + 8);
+        px(light, { left: l, top: t, width: r - l, height: Math.max(24, b - t) });
+        // Menu links caught between two lit ones stay dim.
+        light.textContent = '';
+        if (steps[at].menu && nodes.length > 1) menuLinks().forEach(function (n) {
+          if (nodes.indexOf(n) !== -1 || !shown(n)) return;
+          var q = n.getBoundingClientRect();
+          if (q.top < t || q.bottom > b) return;
+          var veil = portal.el('span', 'mp-tour-veil');
+          px(veil, { left: 0, top: q.top - t, width: r - l, height: q.height });
+          light.appendChild(veil);
+        });
+        var gap = 22, x, y;
+        if (vw - r >= cw + gap + 12) { x = r + gap; y = (t + b) / 2 - ch / 2; }
+        else if (vh - b >= ch + perch + gap + 12) { x = (l + r) / 2 - cw / 2; y = b + gap + perch; }
+        else if (t >= ch + perch + gap + 12) { x = (l + r) / 2 - cw / 2; y = t - gap - ch; }
+        else if (l >= cw + gap + 12) { x = l - gap - cw; y = (t + b) / 2 - ch / 2; }
+        else { x = vw - cw - 24; y = vh - ch - 16; }
+        x = Math.max(12, Math.min(vw - cw - 12, x));
+        y = Math.max(perch + 8, Math.min(vh - ch - 12, y));
+        px(card, { left: x, top: y });
+        setBird(x + cw / 2 >= (l + r) / 2 ? 'pointing-left' : 'pointing-right');
+      }
+
+      function goTo(i) {
+        at = Math.max(0, Math.min(steps.length - 1, i));
+        var step = steps[at], nodes = partsOf(step).filter(shown);
+        var box = words.querySelector('.mp-tour-video');
+        if (box) box.remove();
+        backdrop.classList.remove('is-video');
+        titleEl.textContent = step.title.replace('{items}', joinNames(partsOf(step).map(labelOf)));
+        textEl.textContent = step.text + (step.menu && !nodes.length ? ' Open the menu to find it.' : '');
+        if (step.pose) setBird(step.pose);
+        if (nodes.length) {
+          // Zoom in: the light opens wide around the part, then closes on it.
+          var q = nodes[0].getBoundingClientRect();
+          if (backdrop.classList.contains('is-centred')) {
+            light.style.transition = 'none';
+            px(light, { left: q.left - 160, top: q.top - 160, width: q.width + 320, height: q.height + 320 });
+            void light.offsetWidth;
+            light.style.transition = '';
+          }
+          nodes[0].scrollIntoView({ block: window.innerHeight < q.height + 320 ? 'start' : 'center', behavior: 'auto' });
+        }
+        var first = at === 0, last = at === steps.length - 1;
+        if (last) window.scrollTo(0, 0);
+        next.textContent = first ? START : last ? BUTTON : 'Next';
+        back.style.display = first ? 'none' : '';
+        skip.style.display = first ? '' : 'none';
+        watch.style.display = first && VIDEO_URL ? '' : 'none';
+        count.textContent = first || last ? '' : at + ' of ' + (steps.length - 2);
+        moved = '';
+        next.focus({ preventScroll: true });
+      }
+
+      tour = {
+        backdrop: backdrop,
+        overflow: document.documentElement.style.overflow,
+        returnTo: document.activeElement,
+        stop: function () { cancelAnimationFrame(frame); },
+        next: function () { if (at < steps.length - 1) goTo(at + 1); },
+        back: function () { if (at > 0) goTo(at - 1); }
+      };
       document.body.appendChild(backdrop);
-      pageOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = 'hidden';
-      nextBtn.focus();
+      goTo(0);
+      place();
     }
 
     function onKey(e) {
-      var b = document.querySelector('.mp-tour-backdrop');
-      if (b && e.key === 'Escape') closeTour(b);
+      if (!tour) return;
+      if (e.key === 'Escape') closeTour();
+      else if (e.key === 'ArrowRight') tour.next();
+      else if (e.key === 'ArrowLeft') tour.back();
+      else if (e.key === 'Tab') {
+        // Keep the keyboard inside the card.
+        var f = [].slice.call(tour.backdrop.querySelectorAll('button')).filter(function (b) { return b.offsetParent; });
+        var i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+      }
     }
     document.addEventListener('keydown', onKey);
 
@@ -1456,8 +1608,7 @@
     return function () {
       clearTimeout(waiting);
       document.removeEventListener('keydown', onKey);
-      var b = document.querySelector('.mp-tour-backdrop');
-      if (b) removeTour(b);
+      removeTour();
       if (window.MoxiePortalTour && window.MoxiePortalTour.open === openTour) delete window.MoxiePortalTour;
     };
   }, { onlyFor: ONLY_FOR, notFor: NOT_FOR });
